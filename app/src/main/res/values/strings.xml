@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">PSU Pulse</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_learn">Learn</string>
+    <string name="tab_practice">Practice</string>
+    <string name="tab_analytics">Analytics</string>
+    <string name="tab_profile">Profile</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="auth_subtitle">CONCOR HR Trainee &amp; CWC Post-Grad Prep Studio</string>
+    <string name="notification_channel_name">Daily 8 AM Study Briefing</string>
+    <string name="notification_channel_desc">Morning PSU HR study plan, weak-area revisions, and experienced HR job opening alerts.</string>
+    <string name="job_alert_channel_name">PSU HR Job Alerts &amp; Reminders</string>
+    <string name="job_alert_channel_desc">Recruitment notifications and application deadline reminders for PSU HR openings.</string>
+    <string name="widget_study_plan_label">8 AM AI Study Plan</string>
+    <string name="widget_study_plan_desc">Displays today\'s 8 AM AI Study Plan summary and your live daily goal progress bar.</string>
+</resources>

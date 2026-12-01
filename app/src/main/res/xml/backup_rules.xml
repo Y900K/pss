@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="database" path="psu_pulse_personal.db" />
+    <include domain="file" path="psu_pulse_atomic_vault.json" />
+    <exclude domain="sharedpref" path="psu_pulse_crash_shield.xml" />
+    <exclude domain="file" path="psu_pulse_atomic_vault.json.tmp" />
+</full-backup-content>

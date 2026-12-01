@@ -1,0 +1,478 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // --- Entity Validation Helpers ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.fullName, 1, 100) &&
+             isBoundedString(data.discipline, 1, 80) &&
+             isBoundedString(data.experienceYears, 1, 100) &&
+             isBoundedString(data.qualification, 1, 100) &&
+             (!('categoryNotes' in data) || isBoundedString(data.categoryNotes, 0, 200)) &&
+             data.activeExamFocus in ['BHEL_ET_HR_2026', 'CWC_MT_GENERAL', 'CONCOR_HR_TRAINEE', 'PSU_HR_OFFICER'] &&
+             isBoundedString(data.targetPsus, 0, 300) &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 15 && data.dailyGoalMinutes <= 480 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+             data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000 &&
+             isBoundedString(data.lastActiveDate, 0, 20) &&
+             data.recentActiveDates is list && data.recentActiveDates.size() <= 14 &&
+             (data.recentActiveDates.size() == 0 || data.recentActiveDates[0] is string) &&
+             data.briefingEnabled is bool &&
+             data.briefingHour is int && data.briefingHour >= 0 && data.briefingHour <= 23 &&
+             data.briefingMinute is int && data.briefingMinute >= 0 && data.briefingMinute <= 59 &&
+             data.jobAlertsEnabled is bool &&
+             isBoundedString(data.lockedExamId, 0, 80) &&
+             isBoundedString(data.lockedExamTitle, 0, 160) &&
+             isBoundedString(data.lockedExamCohortKey, 0, 64) &&
+             isBoundedString(data.lockedExamPattern, 0, 240) &&
+             data.lockedExamNegativeMarking is number && data.lockedExamNegativeMarking >= 0 && data.lockedExamNegativeMarking <= 1 &&
+             isBoundedString(data.lockedExamTargetScore, 0, 60) &&
+             data.lockedExamQuestionCount is int && data.lockedExamQuestionCount >= 1 && data.lockedExamQuestionCount <= 250 &&
+             data.lockedExamDurationMinutes is int && data.lockedExamDurationMinutes >= 1 && data.lockedExamDurationMinutes <= 360 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.level is int && data.level >= 1 && data.level <= 999 &&
+             data.earnedBadges is list && data.earnedBadges.size() <= 40 &&
+             (data.earnedBadges.size() == 0 || data.earnedBadges[0] is string) &&
+             data.updatedAtMillis is int && data.updatedAtMillis >= 0 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyllabusTopic(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.domain, 1, 80) &&
+             isBoundedString(data.title, 1, 160) &&
+             isBoundedString(data.examTag, 1, 64) &&
+             isBoundedString(data.weightageTag, 1, 24) &&
+             data.status in ['NOT_STARTED', 'IN_PROGRESS', 'COVERED', 'NEEDS_REVISION'] &&
+             data.confidence is int && data.confidence >= 1 && data.confidence <= 5 &&
+             data.revisionCount is int && data.revisionCount >= 0 && data.revisionCount <= 500 &&
+             isBoundedString(data.lastStudiedDate, 0, 20) &&
+             data.masteryXpAwarded is bool &&
+             data.updatedAtMillis is int && data.updatedAtMillis >= 0 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMockTestRecord(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.title, 1, 140) &&
+             isBoundedString(data.examBlueprint, 1, 64) &&
+             isBoundedString(data.domain, 1, 80) &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 250 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 250 &&
+             data.wrongCount is int && data.wrongCount >= 0 && data.wrongCount <= 250 &&
+             data.skippedCount is int && data.skippedCount >= 0 && data.skippedCount <= 250 &&
+             data.negativePenalty is number && data.negativePenalty >= 0 && data.negativePenalty <= 100 &&
+             data.netScore is number && data.netScore >= -100 && data.netScore <= 300 &&
+             data.accuracyPercent is number && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 21600 &&
+             data.weakTopics is list && data.weakTopics.size() <= 12 &&
+             (data.weakTopics.size() == 0 || data.weakTopics[0] is string) &&
+             isBoundedString(data.notes, 0, 500) &&
+             isBoundedString(data.dateKey, 1, 20) &&
+             isBoundedString(data.weekKey, 1, 20) &&
+             data.updatedAtMillis is int && data.updatedAtMillis >= 0 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppliedExam(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.organization, 1, 100) &&
+             isBoundedString(data.postTitle, 1, 120) &&
+             isBoundedString(data.examDate, 0, 20) &&
+             isBoundedString(data.applicationRef, 0, 80) &&
+             data.stage in ['APPLIED', 'ADMIT_CARD', 'APPEARED', 'GD_PI', 'SHORTLISTED', 'RESULT'] &&
+             isBoundedString(data.patternSummary, 0, 300) &&
+             isBoundedString(data.targetScore, 0, 60) &&
+             data.negativeMarking is number && data.negativeMarking >= 0 && data.negativeMarking <= 1 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 250 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 360 &&
+             isBoundedString(data.cohortKey, 0, 64) &&
+             data.locked is bool &&
+             isBoundedString(data.notes, 0, 600) &&
+             data.updatedAtMillis is int && data.updatedAtMillis >= 0 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWeeklySprint(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.weekKey, 1, 20) &&
+             isBoundedString(data.weekLabel, 1, 60) &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 1000000 &&
+             data.mocksCompleted is int && data.mocksCompleted >= 0 && data.mocksCompleted <= 1000 &&
+             data.lessonsCompleted is int && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 1000 &&
+             data.avgAccuracy is number && data.avgAccuracy >= 0 && data.avgAccuracy <= 100 &&
+             data.bestAccuracy is number && data.bestAccuracy >= 0 && data.bestAccuracy <= 100 &&
+             data.activeDays is int && data.activeDays >= 0 && data.activeDays <= 7 &&
+             data.updatedAtMillis is int && data.updatedAtMillis >= 0 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDifficultFlashcard(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.topicId, 1, 80) &&
+             isBoundedString(data.topicTitle, 1, 160) &&
+             isBoundedString(data.domain, 1, 80) &&
+             isBoundedString(data.front, 1, 400) &&
+             isBoundedString(data.back, 1, 1200) &&
+             isBoundedString(data.tag, 1, 40) &&
+             data.savedAtMillis is int && data.savedAtMillis >= 0 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidJobAlertReminder(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.organization, 1, 100) &&
+             isBoundedString(data.roleTitle, 1, 140) &&
+             isBoundedString(data.deadlineDate, 0, 20) &&
+             data.remindAtMillis is int && data.remindAtMillis >= 0 &&
+             isBoundedString(data.reminderLabel, 1, 60) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomJobAlert(data, userId) {
+      return data.userId == userId &&
+             isBoundedString(data.organization, 1, 100) &&
+             isBoundedString(data.shortOrg, 1, 30) &&
+             isBoundedString(data.psuCategory, 1, 32) &&
+             isBoundedString(data.roleTitle, 1, 140) &&
+             isBoundedString(data.vacanciesLabel, 0, 40) &&
+             isBoundedString(data.payScale, 0, 60) &&
+             isBoundedString(data.deadlineDate, 1, 20) &&
+             isBoundedString(data.experienceRequired, 0, 100) &&
+             isBoundedString(data.portalHint, 0, 140) &&
+             isBoundedString(data.syllabusOverlap, 0, 200) &&
+             isBoundedString(data.advtRef, 0, 60) &&
+             data.updatedAtMillis is int && data.updatedAtMillis >= 0 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'discipline', 'experienceYears',
+                         'qualification', 'activeExamFocus', 'targetPsus',
+                         'dailyGoalMinutes', 'currentStreak', 'longestStreak',
+                         'lastActiveDate', 'recentActiveDates', 'briefingEnabled',
+                         'briefingHour', 'briefingMinute', 'jobAlertsEnabled',
+                         'lockedExamId', 'lockedExamTitle', 'lockedExamCohortKey',
+                         'lockedExamPattern', 'lockedExamNegativeMarking',
+                         'lockedExamTargetScore', 'lockedExamQuestionCount',
+                         'lockedExamDurationMinutes', 'totalXp', 'level',
+                         'earnedBadges', 'updatedAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'discipline', 'experienceYears',
+                         'qualification', 'categoryNotes', 'activeExamFocus', 'targetPsus',
+                         'dailyGoalMinutes', 'currentStreak', 'longestStreak',
+                         'lastActiveDate', 'recentActiveDates', 'briefingEnabled',
+                         'briefingHour', 'briefingMinute', 'jobAlertsEnabled',
+                         'lockedExamId', 'lockedExamTitle', 'lockedExamCohortKey',
+                         'lockedExamPattern', 'lockedExamNegativeMarking',
+                         'lockedExamTargetScore', 'lockedExamQuestionCount',
+                         'lockedExamDurationMinutes', 'totalXp', 'level',
+                         'earnedBadges', 'updatedAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'discipline', 'experienceYears', 'qualification',
+                         'categoryNotes', 'activeExamFocus', 'targetPsus', 'dailyGoalMinutes',
+                         'currentStreak', 'longestStreak', 'lastActiveDate', 'recentActiveDates',
+                         'briefingEnabled', 'briefingHour', 'briefingMinute', 'jobAlertsEnabled',
+                         'lockedExamId', 'lockedExamTitle', 'lockedExamCohortKey',
+                         'lockedExamPattern', 'lockedExamNegativeMarking',
+                         'lockedExamTargetScore', 'lockedExamQuestionCount',
+                         'lockedExamDurationMinutes', 'totalXp', 'level',
+                         'earnedBadges', 'updatedAtMillis', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /syllabusTopics/{topicId} {
+        allow get: if isOwner(userId) && isValidId(topicId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'domain', 'title', 'examTag', 'weightageTag',
+                           'status', 'confidence', 'revisionCount', 'lastStudiedDate',
+                           'masteryXpAwarded', 'updatedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'domain', 'title', 'examTag', 'weightageTag',
+                           'status', 'confidence', 'revisionCount', 'lastStudiedDate',
+                           'masteryXpAwarded', 'updatedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidSyllabusTopic(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(topicId) &&
+                         isValidSyllabusTopic(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'domain', 'title', 'examTag', 'weightageTag',
+                           'status', 'confidence', 'revisionCount', 'lastStudiedDate',
+                           'masteryXpAwarded', 'updatedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(topicId);
+      }
+
+      match /mockTests/{testId} {
+        allow get: if isOwner(userId) && isValidId(testId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(testId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'examBlueprint', 'domain', 'totalQuestions',
+                           'correctCount', 'wrongCount', 'skippedCount', 'negativePenalty',
+                           'netScore', 'accuracyPercent', 'durationSeconds', 'weakTopics',
+                           'notes', 'dateKey', 'weekKey', 'updatedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'examBlueprint', 'domain', 'totalQuestions',
+                           'correctCount', 'wrongCount', 'skippedCount', 'negativePenalty',
+                           'netScore', 'accuracyPercent', 'durationSeconds', 'weakTopics',
+                           'notes', 'dateKey', 'weekKey', 'updatedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidMockTestRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(testId) &&
+                         isValidMockTestRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'notes', 'weakTopics', 'updatedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(testId);
+      }
+
+      match /appliedExams/{examId} {
+        allow get: if isOwner(userId) && isValidId(examId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(examId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'organization', 'postTitle', 'examDate',
+                           'applicationRef', 'stage', 'patternSummary', 'targetScore',
+                           'negativeMarking', 'totalQuestions', 'durationMinutes',
+                           'cohortKey', 'locked', 'notes', 'updatedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'organization', 'postTitle', 'examDate',
+                           'applicationRef', 'stage', 'patternSummary', 'targetScore',
+                           'negativeMarking', 'totalQuestions', 'durationMinutes',
+                           'cohortKey', 'locked', 'notes', 'updatedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidAppliedExam(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(examId) &&
+                         isValidAppliedExam(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'organization', 'postTitle', 'examDate', 'applicationRef',
+                           'stage', 'patternSummary', 'targetScore', 'negativeMarking',
+                           'totalQuestions', 'durationMinutes', 'cohortKey', 'locked',
+                           'notes', 'updatedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(examId);
+      }
+
+      match /weeklySprints/{weekKey} {
+        allow get: if isOwner(userId) && isValidId(weekKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(weekKey) &&
+                         incoming().keys().hasAll([
+                           'userId', 'weekKey', 'weekLabel', 'xpEarned', 'mocksCompleted',
+                           'lessonsCompleted', 'avgAccuracy', 'bestAccuracy', 'activeDays',
+                           'updatedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'weekKey', 'weekLabel', 'xpEarned', 'mocksCompleted',
+                           'lessonsCompleted', 'avgAccuracy', 'bestAccuracy', 'activeDays',
+                           'updatedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidWeeklySprint(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(weekKey) &&
+                         isValidWeeklySprint(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'weekLabel', 'xpEarned', 'mocksCompleted', 'lessonsCompleted',
+                           'avgAccuracy', 'bestAccuracy', 'activeDays',
+                           'updatedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(weekKey);
+      }
+
+      match /difficultFlashcards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(cardId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'topicId', 'topicTitle', 'domain',
+                           'front', 'back', 'tag', 'savedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'topicId', 'topicTitle', 'domain',
+                           'front', 'back', 'tag', 'savedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidDifficultFlashcard(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(cardId) &&
+                         isValidDifficultFlashcard(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'topicId', 'topicTitle', 'domain', 'front', 'back',
+                           'tag', 'savedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+
+      match /jobAlertReminders/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'organization', 'roleTitle', 'deadlineDate',
+                           'remindAtMillis', 'reminderLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'organization', 'roleTitle', 'deadlineDate',
+                           'remindAtMillis', 'reminderLabel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidJobAlertReminder(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidJobAlertReminder(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'organization', 'roleTitle', 'deadlineDate',
+                           'remindAtMillis', 'reminderLabel', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+
+      match /customJobAlerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'organization', 'shortOrg', 'psuCategory',
+                           'roleTitle', 'vacanciesLabel', 'payScale', 'deadlineDate',
+                           'experienceRequired', 'portalHint', 'syllabusOverlap',
+                           'advtRef', 'updatedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'organization', 'shortOrg', 'psuCategory',
+                           'roleTitle', 'vacanciesLabel', 'payScale', 'deadlineDate',
+                           'experienceRequired', 'portalHint', 'syllabusOverlap',
+                           'advtRef', 'updatedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidCustomJobAlert(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidCustomJobAlert(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'organization', 'shortOrg', 'psuCategory', 'roleTitle',
+                           'vacanciesLabel', 'payScale', 'deadlineDate',
+                           'experienceRequired', 'portalHint', 'syllabusOverlap',
+                           'advtRef', 'updatedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

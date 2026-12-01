@@ -1,0 +1,6 @@
+{
+  "name": "PSU Pulse",
+  "description": "PSU HR exam preparation companion for CONCOR HR Trainee and CWC Post-Graduation (MT General) featuring visualized reading material, daily 8 AM AI study plans, CBT mock analytics, streaks, HR job alerts, and PDF/CSV progress reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
