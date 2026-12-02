@@ -6,9 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.DailyStudyPlanWidgetState
+import com.example.data.VisualMediaCatalog
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoLabelSmall
 import com.example.viewmodel.AiTaskState
@@ -101,7 +104,7 @@ fun StudyPlanDailyGoalWidgetCard(
                 .padding(adaptive.cardPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Row: Title + AI Provider Badge + Streak + Refresh
+            // Top Row: Weighted Title + Non-Wrapping AI Provider Pill + Streak + Refresh
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -124,54 +127,36 @@ fun StudyPlanDailyGoalWidgetCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                    Surface(
-                        color = if (state.aiProviderBadge == "NVIDIA") {
+                    NonWrappingPill(
+                        text = state.aiProviderBadge,
+                        containerColor = if (state.aiProviderBadge == "NVIDIA") {
                             MaterialTheme.colorScheme.secondaryContainer
                         } else {
                             MaterialTheme.colorScheme.primaryContainer
                         },
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Text(
-                            text = state.aiProviderBadge,
-                            style = MonoLabelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (state.aiProviderBadge == "NVIDIA") {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            },
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
+                        contentColor = if (state.aiProviderBadge == "NVIDIA") {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        }
+                    )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.LocalFireDepartment,
-                                contentDescription = "Streak",
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(Modifier.width(2.dp))
-                            Text(
-                                text = "${state.currentStreak}d",
-                                style = MonoLabelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                    }
+                Spacer(Modifier.width(6.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    NonWrappingPill(
+                        text = "${state.currentStreak}d",
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        icon = Icons.Filled.LocalFireDepartment
+                    )
 
                     IconButton(
                         onClick = onRefreshPlan,
@@ -260,19 +245,24 @@ fun StudyPlanDailyGoalWidgetCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     if (state.mockMinutesToday > 0 || state.briefingCompletedMinutes > 0) {
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Plan ${state.briefingCompletedMinutes}m + Mocks ${state.mockMinutesToday}m",
                             style = MonoLabelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
             }
 
             // Compact Next-Action Strip with 1-Tap Complete Toggle
+            val cleanNextTitle = VisualMediaCatalog.parseTopicScopePrefix(state.nextTaskTitle, "").third
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = RoundedCornerShape(14.dp),
@@ -307,7 +297,10 @@ fun StudyPlanDailyGoalWidgetCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = if (state.nextTaskId != null) {
                                 buildString {
@@ -324,20 +317,20 @@ fun StudyPlanDailyGoalWidgetCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = state.nextTaskTitle,
+                            text = cleanNextTitle,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     if (state.nextTaskId != null) {
-                        Text(
+                        Spacer(Modifier.width(8.dp))
+                        NonWrappingPill(
                             text = "Done",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            contentColor = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -345,7 +338,9 @@ fun StudyPlanDailyGoalWidgetCard(
 
             // Quick Action Footer: Score Trend Explorer + Practice Drill
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilledTonalButton(
@@ -354,6 +349,7 @@ fun StudyPlanDailyGoalWidgetCard(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .minimumInteractiveComponentSize()
                         .testTag("widget_open_score_trend_btn")
                 ) {
@@ -366,7 +362,9 @@ fun StudyPlanDailyGoalWidgetCard(
                     Text(
                         text = "Score Trend",
                         style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 OutlinedButton(
@@ -375,6 +373,7 @@ fun StudyPlanDailyGoalWidgetCard(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .minimumInteractiveComponentSize()
                         .testTag("widget_open_practice_btn")
                 ) {
@@ -387,7 +386,9 @@ fun StudyPlanDailyGoalWidgetCard(
                     Text(
                         text = "CBT Mock",
                         style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

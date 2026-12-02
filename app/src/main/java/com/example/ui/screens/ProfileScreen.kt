@@ -8,9 +8,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.AppHealthDiagnosticsReport
 import com.example.data.AppliedExam
@@ -85,6 +88,7 @@ import com.example.data.UserProfile
 import com.example.notifications.DailyBriefingReceiver
 import com.example.ui.components.ExpandableVisualCard
 import com.example.ui.components.LocalAdaptiveSpacing
+import com.example.ui.components.NonWrappingPill
 import com.example.ui.theme.AmberWarning
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoLabelSmall
@@ -207,18 +211,12 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Surface(
-                    color = badgeColor.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        text = badgeLabel,
-                        style = MonoLabelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
+                Spacer(Modifier.width(8.dp))
+                NonWrappingPill(
+                    text = badgeLabel,
+                    containerColor = badgeColor.copy(alpha = 0.14f),
+                    contentColor = badgeColor
+                )
             }
         }
 
@@ -330,7 +328,9 @@ fun ProfileScreen(
                 testTag = "profile_expand_exams"
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
@@ -338,11 +338,18 @@ fun ProfileScreen(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .testTag("profile_lock_new_exam_btn")
                     ) {
                         Icon(Icons.Filled.Lock, contentDescription = "Lock exam", modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Lock New Exam", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            text = "Lock New Exam",
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     FilledTonalButton(
                         onClick = {
@@ -352,11 +359,18 @@ fun ProfileScreen(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .testTag("add_applied_exam_btn")
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = "Add applied exam", modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Add Applied", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            text = "Add Applied",
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,6 +74,7 @@ import com.example.data.VisualLesson
 import com.example.data.VisualMediaCatalog
 import com.example.ui.components.ExpandableVisualCard
 import com.example.ui.components.LocalAdaptiveSpacing
+import com.example.ui.components.NonWrappingPill
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoLabelSmall
 import com.example.viewmodel.AiTaskState
@@ -251,7 +254,7 @@ fun LearnScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Preloaded Common & Uncommon Library",
                                 style = MaterialTheme.typography.titleSmall,
@@ -263,11 +266,11 @@ fun LearnScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Text(
+                        Spacer(Modifier.width(8.dp))
+                        NonWrappingPill(
                             text = "$coveredCount/${topics.size}",
-                            style = MonoLabelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                     Spacer(Modifier.height(8.dp))
@@ -379,8 +382,12 @@ fun LearnScreen(
                     Text(
                         text = "Syllabus Domains (${groupedByDomain.size} groups • ${filteredTopics.size} ch.)",
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(Modifier.width(8.dp))
                     TextButton(
                         onClick = {
                             val target = !allExpanded
@@ -388,7 +395,11 @@ fun LearnScreen(
                         },
                         modifier = Modifier.testTag("learn_toggle_all_domains_btn")
                     ) {
-                        Text(if (allExpanded) "Collapse All" else "Expand All")
+                        Text(
+                            text = if (allExpanded) "Collapse All" else "Expand All",
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
@@ -550,7 +561,9 @@ private fun CoreHrFlashcardsLauncherCard(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
@@ -559,6 +572,7 @@ private fun CoreHrFlashcardsLauncherCard(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .heightIn(min = 48.dp)
                         .testTag("launch_core_hr_flashcards_btn")
                 ) {
@@ -572,6 +586,7 @@ private fun CoreHrFlashcardsLauncherCard(
                         text = "Study Core HR Deck",
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -581,6 +596,7 @@ private fun CoreHrFlashcardsLauncherCard(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .heightIn(min = 48.dp)
                         .testTag("launch_difficult_review_btn")
                 ) {
@@ -595,6 +611,7 @@ private fun CoreHrFlashcardsLauncherCard(
                         text = "Difficult ($difficultCount)",
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

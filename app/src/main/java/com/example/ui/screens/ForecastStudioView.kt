@@ -72,6 +72,8 @@ import com.example.data.ProjectedScoreEstimate
 import com.example.ui.components.BannerSeverity
 import com.example.ui.components.ExpandableVisualCard
 import com.example.ui.components.LocalAdaptiveSpacing
+import com.example.ui.components.NonWrappingPill
+import com.example.ui.components.StructuredStudyText
 import com.example.ui.components.SubtleRecoveryBanner
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoLabelSmall
@@ -252,12 +254,14 @@ fun LazyListScope.forecastStudioItems(
             Text(
                 text = "2026–27 Predicted Section Weightages",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f)
             )
-            Text(
+            Spacer(Modifier.width(8.dp))
+            NonWrappingPill(
                 text = state.selectedHorizon.code,
-                style = MonoLabelSmall,
-                color = MaterialTheme.colorScheme.primary
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }
@@ -337,10 +341,8 @@ fun LazyListScope.forecastStudioItems(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = state.aiForecastBrief,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    StructuredStudyText(
+                        rawText = state.aiForecastBrief,
                         modifier = Modifier.padding(14.dp)
                     )
                 }

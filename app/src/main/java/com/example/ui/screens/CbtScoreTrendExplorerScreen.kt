@@ -10,9 +10,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -118,8 +120,10 @@ fun CbtScoreTrendExplorerScreen(
     val activePoint = trendState.points.getOrNull(selectedPointIndex)
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
                         Text(
@@ -301,34 +305,95 @@ fun CbtScoreTrendExplorerScreen(
                     val slopeColor = if (slopeGood) EmeraldSuccess else MaterialTheme.colorScheme.error
                     val slopePrefix = if (trendState.trendSlope > 0) "+" else ""
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TrendKpiCard(
-                            label = "Attempts",
-                            value = "${trendState.filteredCount}",
-                            accent = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TrendKpiCard(
-                            label = "Average",
-                            value = "${String.format(Locale.US, "%.1f", trendState.avgMetricValue)}$unit",
-                            accent = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TrendKpiCard(
-                            label = if (selectedMetric == TrendMetricMode.NEGATIVE_LOSS) "Lowest" else "Best",
-                            value = "${String.format(Locale.US, "%.1f", trendState.bestMetricValue)}$unit",
-                            accent = EmeraldSuccess,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TrendKpiCard(
-                            label = "Trend Δ",
-                            value = "$slopePrefix${String.format(Locale.US, "%.1f", trendState.trendSlope)}$unit",
-                            accent = slopeColor,
-                            modifier = Modifier.weight(1f)
-                        )
+                    if (adaptive.isCompactPhone) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TrendKpiCard(
+                                    label = "Attempts",
+                                    value = "${trendState.filteredCount}",
+                                    accent = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                                TrendKpiCard(
+                                    label = "Average",
+                                    value = "${String.format(Locale.US, "%.1f", trendState.avgMetricValue)}$unit",
+                                    accent = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TrendKpiCard(
+                                    label = if (selectedMetric == TrendMetricMode.NEGATIVE_LOSS) "Lowest" else "Best",
+                                    value = "${String.format(Locale.US, "%.1f", trendState.bestMetricValue)}$unit",
+                                    accent = EmeraldSuccess,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                                TrendKpiCard(
+                                    label = "Trend Δ",
+                                    value = "$slopePrefix${String.format(Locale.US, "%.1f", trendState.trendSlope)}$unit",
+                                    accent = slopeColor,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TrendKpiCard(
+                                label = "Attempts",
+                                value = "${trendState.filteredCount}",
+                                accent = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            TrendKpiCard(
+                                label = "Average",
+                                value = "${String.format(Locale.US, "%.1f", trendState.avgMetricValue)}$unit",
+                                accent = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            TrendKpiCard(
+                                label = if (selectedMetric == TrendMetricMode.NEGATIVE_LOSS) "Lowest" else "Best",
+                                value = "${String.format(Locale.US, "%.1f", trendState.bestMetricValue)}$unit",
+                                accent = EmeraldSuccess,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            TrendKpiCard(
+                                label = "Trend Δ",
+                                value = "$slopePrefix${String.format(Locale.US, "%.1f", trendState.trendSlope)}$unit",
+                                accent = slopeColor,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
                     }
                 }
 
@@ -402,7 +467,9 @@ private fun TrendKpiCard(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = value,
@@ -410,6 +477,7 @@ private fun TrendKpiCard(
                 color = accent,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
         }

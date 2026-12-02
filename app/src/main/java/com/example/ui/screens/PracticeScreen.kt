@@ -8,9 +8,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -183,6 +186,7 @@ fun PracticeScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(Modifier.width(8.dp))
                 FilledTonalButton(
                     onClick = { showExternalLogDialog = true },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -190,7 +194,7 @@ fun PracticeScreen(
                 ) {
                     Icon(Icons.Filled.AddChart, contentDescription = "Log external mock", modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Log Mock", style = MaterialTheme.typography.labelMedium)
+                    Text("Log Mock", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -298,7 +302,9 @@ fun PracticeScreen(
                         modifier = Modifier.fillMaxWidth().testTag("blueprint_bhel_et_hr")
                     )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         BlueprintCard(
@@ -306,14 +312,18 @@ fun PracticeScreen(
                             subtitle = "HR + Marketing + SCM/DI\n235M · -0.25 Neg",
                             selected = selectedBlueprint == "CWC_SECTIONAL",
                             onClick = { selectedBlueprint = "CWC_SECTIONAL" },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                         BlueprintCard(
                             title = "CONCOR HR CBT",
                             subtitle = "50 HR/Laws + 50 Apt\n100M · 90m · -0.25",
                             selected = selectedBlueprint == "CONCOR_CBT",
                             onClick = { selectedBlueprint = "CONCOR_CBT" },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                     }
                 }
@@ -784,8 +794,10 @@ private fun CbtQuizRunnerView(
     val timerLabel = String.format(Locale.US, "%02d:%02d", mins, secs)
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
                         Text(

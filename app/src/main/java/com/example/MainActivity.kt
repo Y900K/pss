@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.WbSunny
@@ -63,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -243,6 +245,13 @@ private fun PsuPulsePersonalShell(
     var showHealthConsole by rememberSaveable { mutableStateOf(false) }
     var showTrendExplorer by rememberSaveable { mutableStateOf(false) }
     var showExamLockDialog by remember { mutableStateOf(false) }
+    var offlinePillDismissed by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(networkStatus.isOnline) {
+        if (networkStatus.isOnline) {
+            offlinePillDismissed = false
+        }
+    }
 
     val activeProfile = profile ?: UserProfile()
 
@@ -329,37 +338,60 @@ private fun PsuPulsePersonalShell(
                                 .widthIn(max = adaptive.maxContentWidth)
                                 .fillMaxSize()
                         ) {
-                            // Live Offline Mode Pill (never blocks offline studying)
-                            AnimatedVisibility(visible = !networkStatus.isOnline) {
+                            // Slim 1-line Dismissible Offline Status Pill (auto-reappears on next offline drop)
+                            AnimatedVisibility(visible = !networkStatus.isOnline && !offlinePillDismissed) {
                                 Surface(
                                     color = AmberWarning.copy(alpha = 0.16f),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        width = 1.dp,
+                                        color = AmberWarning.copy(alpha = 0.35f)
+                                    ),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(
                                             start = adaptive.screenPaddingH,
                                             end = adaptive.screenPaddingH,
-                                            top = 6.dp
+                                            top = 6.dp,
+                                            bottom = 2.dp
                                         )
                                         .testTag("live_offline_banner")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.WifiOff,
                                             contentDescription = "Offline mode",
                                             tint = AmberWarning,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier.size(15.dp)
                                         )
                                         Spacer(Modifier.width(6.dp))
                                         Text(
-                                            text = "Offline Mode — On-device study & Room backup active; Cloud Sync & AI resume automatically online",
+                                            text = "Offline • On-device study active",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
+                                        IconButton(
+                                            onClick = { offlinePillDismissed = true },
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .testTag("dismiss_offline_pill_btn")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Close,
+                                                contentDescription = "Dismiss offline notice",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -377,7 +409,7 @@ private fun PsuPulsePersonalShell(
                                 modifier = Modifier.padding(
                                     start = adaptive.screenPaddingH,
                                     end = adaptive.screenPaddingH,
-                                    top = adaptive.screenPaddingV
+                                    top = if (!errorBanner.isNullOrBlank()) 6.dp else 0.dp
                                 )
                             )
                             Box(

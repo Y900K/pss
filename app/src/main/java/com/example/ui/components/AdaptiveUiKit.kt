@@ -462,6 +462,45 @@ fun QuickJumpBar(
 }
 
 @Composable
+fun NonWrappingPill(
+    text: String,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(8.dp),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+            Text(
+                text = text,
+                style = MonoLabelSmall,
+                color = contentColor,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 fun ExpandableVisualCard(
     title: String,
     icon: ImageVector,
@@ -510,7 +549,10 @@ fun ExpandableVisualCard(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
@@ -527,24 +569,16 @@ fun ExpandableVisualCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
-                if (!badgeText.isNullOrBlank()) {
-                    Spacer(Modifier.width(8.dp))
-                    Surface(
-                        color = badgeColor.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
+                    if (!badgeText.isNullOrBlank()) {
+                        NonWrappingPill(
                             text = badgeText,
-                            style = MonoLabelSmall,
-                            color = badgeColor,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            containerColor = badgeColor.copy(alpha = 0.14f),
+                            contentColor = badgeColor,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                 }
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Filled.ExpandMore,
                     contentDescription = if (expanded) "Collapse section" else "Expand section",

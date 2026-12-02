@@ -3,9 +3,11 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.AnalyticsDashboardState
 import com.example.data.BacktestSplitMode
@@ -70,8 +73,10 @@ import com.example.ui.components.BannerSeverity
 import com.example.ui.components.ExpandableVisualCard
 import com.example.ui.components.InteractiveCbtTrendChartCard
 import com.example.ui.components.LocalAdaptiveSpacing
+import com.example.ui.components.NonWrappingPill
 import com.example.ui.components.QuickJumpBar
 import com.example.ui.components.QuickJumpItem
+import com.example.ui.components.StructuredStudyText
 import com.example.ui.components.SubtleRecoveryBanner
 import com.example.ui.components.TopicCategoryAverageBarChartCard
 import com.example.ui.theme.EmeraldSuccess
@@ -188,23 +193,41 @@ fun AnalyticsScreen(
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(adaptive.chipSpacing)
                 ) {
                     FilterChip(
                         selected = activeMode == 0,
                         onClick = { activeMode = 0 },
-                        label = { Text("Performance") },
+                        label = {
+                            Text(
+                                text = "Performance",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .testTag("analytics_mode_performance")
                     )
                     FilterChip(
                         selected = activeMode == 1,
                         onClick = { activeMode = 1 },
-                        label = { Text("Forecast (5Y→26)") },
+                        label = {
+                            Text(
+                                text = "Forecast 5Y→26",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .testTag("analytics_mode_forecast")
                     )
                 }
@@ -286,26 +309,34 @@ fun AnalyticsScreen(
 
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 KpiTile(
                     label = "Avg Accuracy",
                     value = "${String.format(Locale.US, "%.1f", analytics.overallAvgAccuracy)}%",
                     accent = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
                 KpiTile(
                     label = "Mocks Logged",
                     value = "${analytics.totalMocks}",
                     accent = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
                 KpiTile(
                     label = "Neg Loss",
                     value = "-${String.format(Locale.US, "%.2f", analytics.totalNegativeLoss)}",
                     accent = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
             }
         }
@@ -446,10 +477,8 @@ fun AnalyticsScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = displayReport,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        StructuredStudyText(
+                            rawText = displayReport,
                             modifier = Modifier.padding(14.dp)
                         )
                     }
@@ -524,12 +553,11 @@ private fun HistoricalComparisonCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.CompareArrows,
                         contentDescription = null,
@@ -539,20 +567,17 @@ private fun HistoricalComparisonCard(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = "Historical Self-Comparison",
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = historical.comparisonLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
+                NonWrappingPill(
+                    text = historical.comparisonLabel,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
 
             if (historical.hasComparison) {
@@ -596,33 +621,35 @@ private fun HistoricalComparisonCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column {
-                    Text("Personal Best Accuracy", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = "${String.format(Locale.US, "%.1f", historical.personalBestAccuracy)}%",
-                        style = MonoMetricMedium,
-                        color = EmeraldSuccess
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("This Week XP", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = "${historical.thisWeekXp} XP",
-                        style = MonoMetricMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("Syllabus Covered", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = "$coveredTopics / $totalTopics",
-                        style = MonoMetricMedium,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
+                ComparisonSummaryMiniTile(
+                    label = "Personal Best",
+                    value = "${String.format(Locale.US, "%.1f", historical.personalBestAccuracy)}%",
+                    accent = EmeraldSuccess,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                ComparisonSummaryMiniTile(
+                    label = "Week XP",
+                    value = "${historical.thisWeekXp} XP",
+                    accent = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                ComparisonSummaryMiniTile(
+                    label = "Syllabus",
+                    value = "$coveredTopics / $totalTopics",
+                    accent = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
             }
         }
     }
@@ -872,6 +899,42 @@ private fun DomainBreakdownRow(summary: DomainAnalyticsSummary) {
 }
 
 @Composable
+private fun ComparisonSummaryMiniTile(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = value,
+                style = MonoMetricMedium,
+                color = accent,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 private fun KpiTile(
     label: String,
     value: String,
@@ -888,13 +951,19 @@ private fun KpiTile(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = value,
                 style = MonoMetricLarge,
-                color = accent
+                color = accent,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

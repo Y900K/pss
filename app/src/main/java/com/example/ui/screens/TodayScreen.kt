@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,6 +91,7 @@ import com.example.ui.components.DailyStreakDashboardCard
 import com.example.ui.components.ExpandableVisualCard
 import com.example.ui.components.JobAlertReminderDialog
 import com.example.ui.components.LocalAdaptiveSpacing
+import com.example.ui.components.NonWrappingPill
 import com.example.ui.components.PsuJobAlertsNotificationHeader
 import com.example.ui.components.PsuJobNotificationCard
 import com.example.ui.components.StudyPlanDailyGoalWidgetCard
@@ -391,20 +394,17 @@ fun TodayScreen(
                     ) {
                         if (todayBriefing != null) {
                             val isFallback = todayBriefing.aiProviderUsed == "NVIDIA_NIM"
-                            Surface(
-                                color = if (isFallback) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = if (isFallback) "Generated via NVIDIA NIM" else "Generated via Gemini AI",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isFallback) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
+                            NonWrappingPill(
+                                text = if (isFallback) "Generated via NVIDIA NIM" else "Generated via Gemini AI",
+                                containerColor = if (isFallback) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = if (isFallback) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
                         } else {
                             Spacer(Modifier.width(1.dp))
                         }
+
+                        Spacer(Modifier.width(8.dp))
 
                         FilledTonalButton(
                             onClick = onGenerateBriefing,
@@ -645,6 +645,7 @@ fun TodayScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LockedExamCommandCard(
     profile: UserProfile,
@@ -682,21 +683,18 @@ private fun LockedExamCommandCard(
                         text = "LOCKED TARGET EXAM",
                         style = MonoLabelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (daysLeft != null && daysLeft >= 0) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = if (daysLeft == 0) "EXAM TODAY" else "${daysLeft}d left",
-                            style = MonoLabelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
+                    Spacer(Modifier.width(8.dp))
+                    NonWrappingPill(
+                        text = if (daysLeft == 0) "EXAM TODAY" else "${daysLeft}d left",
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
                 }
             }
 
@@ -726,24 +724,31 @@ private fun LockedExamCommandCard(
                     )
                 }
             } else {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "Target: ${profile.lockedExamTargetScore} • -${profile.lockedExamNegativeMarking} Neg",
                         style = MonoLabelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(end = 8.dp)
                     )
                     FilledTonalButton(
                         onClick = onLockNewExam,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier.testTag("open_exam_lock_btn")
                     ) {
                         Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Lock New Exam", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            text = "Lock New Exam",
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
@@ -932,7 +937,9 @@ private fun GamifiedReadinessHeroCard(
             Spacer(Modifier.height(12.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
@@ -940,20 +947,34 @@ private fun GamifiedReadinessHeroCard(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .testTag("quick_open_visual_learn_btn")
                 ) {
                     Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Visual Study", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = "Visual Study",
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 OutlinedButton(
                     onClick = onOpenPracticeTab,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .testTag("quick_open_cbt_practice_btn")
                 ) {
-                    Text("CBT Quiz Drill", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        text = "CBT Quiz Drill",
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -1040,19 +1061,18 @@ private fun BriefingTaskRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(color = badgeBg, shape = RoundedCornerShape(6.dp)) {
-                        Text(
-                            text = badgeLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = badgeInk,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
+                    NonWrappingPill(
+                        text = badgeLabel,
+                        containerColor = badgeBg,
+                        contentColor = badgeInk
+                    )
                     Text(
                         text = "${item.domain} • ${item.reasonTag}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }

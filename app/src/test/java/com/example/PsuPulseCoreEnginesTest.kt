@@ -811,5 +811,43 @@ class PsuPulseCoreEnginesTest {
         assertEquals(stableAlert1.deadlineDate, stableAlert2.deadlineDate)
         assertEquals(stableAlert1.daysUntilDeadline - 1, stableAlert2.daysUntilDeadline)
     }
+
+    @Test
+    fun structuredStudyParser_extractsNumberedSectionsInlineBulletsStepsAndCallouts() {
+        val sampleNotes = """
+            1. Strategic HRM Evolution: Personnel management vs strategic integration.
+            • Harvard Model (Beer et al., 1984): 'Soft HRM' — 4 C's outcome: Commitment, Competence, Congruence, Cost-Effectiveness.
+            • Dave Ulrich's 4 HR Roles (1997): Strategic Partner, Administrative Expert, Employee Champion, Change Agent. 2. Competency Mapping: Pioneered by David McClelland (1973).
+            Step 1: Identify base score -> Subtract 0.25 per wrong option.
+            TRAP: Never confuse Section 25F retrenchment compensation with gratuity under Payment of Gratuity Act, 1972.
+        """.trimIndent()
+
+        val blocks = com.example.data.StructuredStudyParser.parse(sampleNotes)
+        assertEquals(6, blocks.size)
+
+        val sec1 = blocks[0] as com.example.data.StudyBlock.NumberedSection
+        assertEquals("1", sec1.number)
+        assertEquals("Strategic HRM Evolution", sec1.title)
+        assertTrue(sec1.body.contains("Personnel management"))
+
+        val b1 = blocks[1] as com.example.data.StudyBlock.BulletItem
+        assertEquals("Harvard Model (Beer et al., 1984)", b1.leadIn)
+        assertTrue(b1.body.contains("4 C's outcome"))
+
+        val b2 = blocks[2] as com.example.data.StudyBlock.BulletItem
+        assertEquals("Dave Ulrich's 4 HR Roles (1997)", b2.leadIn)
+
+        val sec2 = blocks[3] as com.example.data.StudyBlock.NumberedSection
+        assertEquals("2", sec2.number)
+        assertEquals("Competency Mapping", sec2.title)
+
+        val step1 = blocks[4] as com.example.data.StudyBlock.StepItem
+        assertEquals("Step 1", step1.stepLabel)
+        assertEquals("Identify base score -> Subtract 0.25 per wrong option.", step1.body)
+
+        val trap = blocks[5] as com.example.data.StudyBlock.CalloutItem
+        assertEquals("TRAP", trap.tag)
+        assertTrue(trap.body.contains("Section 25F"))
+    }
 }
 

@@ -11,10 +11,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,6 +77,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +99,7 @@ import com.example.data.AdaptiveDifficultyProfile
 import com.example.data.CoreHrFlashcardItem
 import com.example.data.DifficultyTier
 import com.example.data.QuickCheckItem
+import com.example.data.ReadingScale
 import com.example.data.ResolvedVisualMedia
 import com.example.data.StreakAndFlashcardEngine
 import com.example.data.StudyFlashcard
@@ -105,8 +110,11 @@ import com.example.data.VisualMediaCatalog
 import com.example.ui.components.BannerSeverity
 import com.example.ui.components.ExpandableVisualCard
 import com.example.ui.components.LocalAdaptiveSpacing
+import com.example.ui.components.NonWrappingPill
 import com.example.ui.components.QuickJumpBar
 import com.example.ui.components.QuickJumpItem
+import com.example.ui.components.ReadingScaleSelectorBar
+import com.example.ui.components.StructuredStudyText
 import com.example.ui.components.SubtleRecoveryBanner
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.MonoLabelSmall
@@ -139,6 +147,7 @@ fun VisualLessonReader(
     val rewardedChecks = remember(lesson.topicId) { mutableStateMapOf<Int, Boolean>() }
     var showImageLightbox by remember(lesson.topicId) { mutableStateOf(false) }
     var visualFocusMode by remember(lesson.topicId) { mutableStateOf(false) }
+    var readingScale by rememberSaveable { mutableStateOf(ReadingScale.STANDARD) }
 
     val expandedSections = remember(lesson.topicId) {
         mutableStateMapOf(
@@ -214,8 +223,10 @@ fun VisualLessonReader(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
                         Text(
@@ -226,7 +237,7 @@ fun VisualLessonReader(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Illustrated Study Chapter",
+                            text = cleanBodyTitle,
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -242,18 +253,12 @@ fun VisualLessonReader(
                     }
                 },
                 actions = {
-                    Surface(
-                        color = if (isCommon) EmeraldSuccess.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(10.dp),
+                    NonWrappingPill(
+                        text = if (topic.examTag == "BHEL_ET_HR_2026") "BHEL ET-HR" else if (isCommon) "COMMON" else topic.examTag,
+                        containerColor = if (isCommon) EmeraldSuccess.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = if (isCommon) EmeraldSuccess else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(end = 12.dp)
-                    ) {
-                        Text(
-                            text = if (topic.examTag == "BHEL_ET_HR_2026") "BHEL ET-HR" else if (isCommon) "COMMON" else topic.examTag,
-                            style = MonoLabelSmall,
-                            color = if (isCommon) EmeraldSuccess else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+                    )
                 }
             )
         }
@@ -304,6 +309,16 @@ fun VisualLessonReader(
                 )
             )
 
+            ReadingScaleSelectorBar(
+                selected = readingScale,
+                onSelect = { readingScale = it },
+                modifier = Modifier.padding(
+                    start = adaptive.screenPaddingH,
+                    end = adaptive.screenPaddingH,
+                    bottom = 4.dp
+                )
+            )
+
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -349,25 +364,19 @@ fun VisualLessonReader(
                             val providerLabel = when (lesson.aiProviderUsed) {
                                 "NVIDIA_NIM" -> "NVIDIA"
                                 "GEMINI" -> "Gemini"
+                                "GEMINI_REST" -> "Gemini REST"
                                 else -> "Preloaded"
                             }
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = providerLabel,
-                                    style = MonoLabelSmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
+                            NonWrappingPill(
+                                text = providerLabel,
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = lesson.summary,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        StructuredStudyText(
+                            rawText = lesson.summary,
+                            readingScale = readingScale
                         )
                         Spacer(Modifier.height(10.dp))
                         // Adaptive Difficulty Auto-Progression Strip (Easy Start -> 2026-27 Twist)
@@ -473,10 +482,9 @@ fun VisualLessonReader(
                         testTag = "expand_lesson_easy_start"
                     ) {
                         if (lesson.plainEnglishIntro.isNotBlank()) {
-                            Text(
-                                text = lesson.plainEnglishIntro,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                            StructuredStudyText(
+                                rawText = lesson.plainEnglishIntro,
+                                readingScale = readingScale
                             )
                         }
                         if (lesson.everydayAnalogy.isNotBlank()) {
@@ -485,12 +493,18 @@ fun VisualLessonReader(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = lesson.everydayAnalogy,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(12.dp)
-                                )
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    NonWrappingPill(
+                                        text = "REAL-LIFE ANALOGY",
+                                        containerColor = EmeraldSuccess.copy(alpha = 0.16f),
+                                        contentColor = EmeraldSuccess,
+                                        modifier = Modifier.padding(bottom = 6.dp)
+                                    )
+                                    StructuredStudyText(
+                                        rawText = lesson.everydayAnalogy,
+                                        readingScale = readingScale
+                                    )
+                                }
                             }
                         }
                     }
@@ -508,10 +522,9 @@ fun VisualLessonReader(
                         onToggle = { expandedSections["notes"] = !(expandedSections["notes"] ?: true) },
                         testTag = "expand_lesson_notes"
                     ) {
-                        Text(
-                            text = lesson.detailedConceptText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                        StructuredStudyText(
+                            rawText = lesson.detailedConceptText,
+                            readingScale = readingScale
                         )
                     }
                 }
@@ -570,10 +583,9 @@ fun VisualLessonReader(
                         onToggle = { expandedSections["walkthrough"] = !(expandedSections["walkthrough"] ?: true) },
                         testTag = "expand_lesson_walkthrough"
                     ) {
-                        Text(
-                            text = lesson.workedStepByStepExample,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                        StructuredStudyText(
+                            rawText = lesson.workedStepByStepExample,
+                            readingScale = readingScale
                         )
                     }
                 }
@@ -595,10 +607,9 @@ fun VisualLessonReader(
                         onToggle = { expandedSections["psu_case"] = !(expandedSections["psu_case"] ?: true) },
                         testTag = "expand_lesson_psu_case"
                     ) {
-                        Text(
-                            text = lesson.psuExampleBody,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                        StructuredStudyText(
+                            rawText = lesson.psuExampleBody,
+                            readingScale = readingScale
                         )
                     }
                 }
@@ -652,13 +663,14 @@ fun VisualLessonReader(
                         testTag = "expand_lesson_traps"
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            lesson.examTraps.forEach { trap ->
-                                Text(
-                                    text = "• $trap",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                            val trapsText = lesson.examTraps.joinToString("\n") { rawTrap ->
+                                val trimmed = rawTrap.trim()
+                                if (trimmed.startsWith("TRAP:", ignoreCase = true)) trimmed else "TRAP: $trimmed"
                             }
+                            StructuredStudyText(
+                                rawText = trapsText,
+                                readingScale = readingScale
+                            )
                         }
                     }
                 }
@@ -716,7 +728,9 @@ fun VisualLessonReader(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
@@ -724,22 +738,34 @@ fun VisualLessonReader(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .testTag("mark_topic_covered_btn")
                         ) {
                             Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (topic.masteryXpAwarded) "Covered" else "Covered (+30 XP)")
+                            Text(
+                                text = if (topic.masteryXpAwarded) "Covered" else "Covered (+30 XP)",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         OutlinedButton(
                             onClick = { onUpdateStatus(TopicStatus.NEEDS_REVISION) },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .testTag("flag_topic_revision_btn")
                         ) {
                             Icon(Icons.Filled.Flag, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Flag Revision")
+                            Text(
+                                text = "Flag Revision",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                     FilledTonalButton(
