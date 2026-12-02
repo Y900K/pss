@@ -93,12 +93,8 @@ jobs:
         run: |
           set -o pipefail
           if ! gradle :app:testDebugUnitTest -PappVersionCode=${{ github.run_number }} --no-daemon 2>&1 | tee test.log; then
-            {
-              echo "### Unit Test Failure Tail"
-              echo '```'
-              tail -n 60 test.log
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+            ERR_LINE=$(grep -E "^e: |FAILURE:|> Task .* FAILED" test.log | head -n 5 | tr '\n' ' ')
+            echo "::error title=Unit Test Failure::${ERR_LINE:-Check test logs}"
             exit 1
           fi
 
@@ -115,12 +111,8 @@ jobs:
         run: |
           set -o pipefail
           if ! gradle :app:assembleDebug -PappVersionCode=${{ github.run_number }} --no-daemon 2>&1 | tee assemble.log; then
-            {
-              echo "### APK Build Failure Tail"
-              echo '```'
-              tail -n 60 assemble.log
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+            ERR_LINE=$(grep -E "^e: |FAILURE:|> Task .* FAILED" assemble.log | head -n 5 | tr '\n' ' ')
+            echo "::error title=APK Build Failure::${ERR_LINE:-Check build logs}"
             exit 1
           fi
 
@@ -129,12 +121,8 @@ jobs:
         run: |
           set -o pipefail
           if ! gradle :app:lintDebug -PappVersionCode=${{ github.run_number }} --no-daemon 2>&1 | tee lint.log; then
-            {
-              echo "### Android Lint Tail"
-              echo '```'
-              tail -n 50 lint.log
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+            ERR_LINE=$(grep -E "^e: |FAILURE:|> Task .* FAILED" lint.log | head -n 5 | tr '\n' ' ')
+            echo "::warning title=Android Lint Notice::${ERR_LINE:-Check lint report}"
             exit 1
           fi
 

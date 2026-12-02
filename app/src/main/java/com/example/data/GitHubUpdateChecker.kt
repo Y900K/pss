@@ -18,8 +18,8 @@ data class AppUpdateInfo(
     val publishedAt: String = "",
     val apkAssetName: String = "PSU-Pulse-Universal.apk",
     val apkSizeBytes: Long = 0L,
-    val downloadUrl: String = DEFAULT_APK_DOWNLOAD_URL,
-    val releasePageUrl: String = DEFAULT_RELEASE_PAGE_URL,
+    val downloadUrl: String = GitHubUpdateChecker.DEFAULT_APK_DOWNLOAD_URL,
+    val releasePageUrl: String = GitHubUpdateChecker.DEFAULT_RELEASE_PAGE_URL,
     val releaseNotes: String = "",
     val updateAvailable: Boolean = false
 )
