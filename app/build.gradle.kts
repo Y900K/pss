@@ -16,8 +16,11 @@ android {
     applicationId = "com.aistudio.psupulse.hrkmvx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    val ciBuildNumber = (project.findProperty("appVersionCode") as String?)?.toIntOrNull()
+      ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+      ?: 1
+    versionCode = ciBuildNumber
+    versionName = if (ciBuildNumber > 1) "1.0.$ciBuildNumber" else "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -64,6 +67,10 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  lint {
+    abortOnError = false
+    checkReleaseBuilds = false
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true

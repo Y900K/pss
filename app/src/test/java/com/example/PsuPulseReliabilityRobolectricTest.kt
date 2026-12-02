@@ -443,4 +443,60 @@ class PsuPulseReliabilityRobolectricTest {
         val coreDeck = com.example.data.StreakAndFlashcardEngine.buildCoreHrFlashcards(emptyList(), emptyMap())
         assertTrue(coreDeck.count { it.tag == "CONCOR PYQ" } == 14)
     }
+
+    @Test
+    fun `github update checker parses latest-apk release metadata and detects newer build`() {
+        val sampleJson = """
+            {
+              "tag_name": "latest-apk",
+              "name": "PSU Pulse — Latest Direct APK (Build #5)",
+              "body": "**PSU Pulse v1.0.5 (Build #5)**\nSHA-256: `abc`",
+              "published_at": "2026-12-02T09:00:00Z",
+              "html_url": "https://github.com/Y900K/pss/releases/tag/latest-apk",
+              "assets": [
+                {
+                  "name": "PSU-Pulse-Universal.apk",
+                  "size": 34183577,
+                  "browser_download_url": "https://github.com/Y900K/pss/releases/download/latest-apk/PSU-Pulse-Universal.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val newer = com.example.data.GitHubUpdateChecker.parseLatestReleaseJson(
+            rawJson = sampleJson,
+            currentVersionCode = 2,
+            currentVersionLabel = "v1.0.2 (Build 2)"
+        )
+        assertTrue(newer.updateAvailable)
+        assertEquals(5, newer.remoteBuildNumber)
+        assertEquals("PSU-Pulse-Universal.apk", newer.apkAssetName)
+        assertEquals("32.6 MB", com.example.data.GitHubUpdateChecker.formatSizeMb(newer.apkSizeBytes))
+
+        val same = com.example.data.GitHubUpdateChecker.parseLatestReleaseJson(
+            rawJson = sampleJson,
+            currentVersionCode = 5,
+            currentVersionLabel = "v1.0.5 (Build 5)"
+        )
+        assertFalse(same.updateAvailable)
+    }
+
+    @Test
+    fun `gemini rest client extracts candidate text cleanly`() {
+        val sampleResponse = """
+            {
+              "candidates": [
+                {
+                  "content": {
+                    "parts": [
+                      { "text": "{\"status\":\"ok\"}" }
+                    ]
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        val extracted = com.example.data.GeminiRestClient.extractCandidateText(sampleResponse)
+        assertEquals("{\"status\":\"ok\"}", extracted)
+    }
 }

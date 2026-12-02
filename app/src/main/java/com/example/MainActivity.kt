@@ -221,6 +221,7 @@ private fun PsuPulsePersonalShell(
     val networkStatus by vm.networkStatus.collectAsStateWithLifecycle()
     val cloudSyncState by vm.cloudSyncState.collectAsStateWithLifecycle()
     val diagnosticsReport by vm.diagnosticsReport.collectAsStateWithLifecycle()
+    val appUpdateState by vm.appUpdateState.collectAsStateWithLifecycle()
 
     val briefingAiState by vm.briefingAiState.collectAsStateWithLifecycle()
     val lessonAiState by vm.lessonAiState.collectAsStateWithLifecycle()
@@ -388,7 +389,9 @@ private fun PsuPulsePersonalShell(
                                     showHealthConsole -> {
                                         AppHealthConsoleScreen(
                                             report = diagnosticsReport,
+                                            updateState = appUpdateState,
                                             onRefresh = { vm.refreshDiagnostics(context) },
+                                            onCheckForUpdate = { vm.checkForAppUpdate() },
                                             onSyncCloudNow = { vm.syncCloudNow() },
                                             onOpenGoogleSignIn = {
                                                 showHealthConsole = false

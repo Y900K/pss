@@ -19,11 +19,13 @@ private const val GEMINI_MODEL = "gemini-3.8-flash"
 /**
  * Dual-AI Orchestrator:
  * - PRIMARY: Gemini (gemini-3.8-flash) via Firebase AI Logic + App Check (zero API key needed).
+ * - OPTIONAL REST FALLBACK: Direct Gemini REST via BuildConfig.GEMINI_API_KEY when configured.
  * - AUTOMATIC FALLBACK: Self-healing NVIDIA NIM (active Nemotron/Llama + live /v1/models discovery) via BuildConfig.NVIDIA_API_KEY.
  * Enforces strict anti-repetition prompts/filtering and up-to-1+ yr full-time eligibility rules.
  */
 class GeminiAiRepository(
-    private val nvidiaClient: NvidiaNimClient = NvidiaNimClient()
+    private val nvidiaClient: NvidiaNimClient = NvidiaNimClient(),
+    private val geminiRestClient: GeminiRestClient = GeminiRestClient()
 ) {
 
     // 1. Dynamic Time-Blocked Morning 8:00 AM Schedule & 0-1+ Yr Full-Time Job Alerts
@@ -191,6 +193,22 @@ class GeminiAiRepository(
         } catch (e: Exception) {
             Log.w(TAG, "Gemini call failed (${e.message}); attempting automatic NVIDIA NIM fallback...")
             geminiError = e
+        }
+
+        if (geminiRestClient.isConfigured()) {
+            try {
+                val restRaw = withTimeout(55_000L) {
+                    geminiRestClient.generateJson(nvidiaSystem, nvidiaPrompt)
+                }
+                if (restRaw.isNotBlank()) {
+                    return restRaw to "GEMINI_REST"
+                }
+            } catch (e: CancellationException) {
+                if (e !is TimeoutCancellationException) throw e
+                Log.w(TAG, "Gemini REST fallback timed out; trying NVIDIA NIM...")
+            } catch (e: Exception) {
+                Log.w(TAG, "Gemini REST fallback failed (${e.message}); trying NVIDIA NIM...")
+            }
         }
 
         if (!nvidiaClient.isConfigured()) {
@@ -713,6 +731,26 @@ class GeminiAiRepository(
             Log.w(TAG, "Gemini report stream failed (${e.message}); falling back to NVIDIA NIM...")
         }
 
+        if (!geminiSucceeded && geminiRestClient.isConfigured()) {
+            try {
+                val restReport = withTimeout(55_000L) {
+                    geminiRestClient.generateText(
+                        systemInstruction = "You are an executive Indian PSU HR Exam Mentor. Output clean, structured plain-text coaching with numbered headings.",
+                        userPrompt = prompt
+                    )
+                }
+                if (restReport.isNotBlank()) {
+                    emit(AiResult(restReport, "GEMINI_REST"))
+                    geminiSucceeded = true
+                }
+            } catch (e: CancellationException) {
+                if (e !is TimeoutCancellationException) throw e
+                Log.w(TAG, "Gemini REST report timed out; falling back to NVIDIA NIM...")
+            } catch (e: Exception) {
+                Log.w(TAG, "Gemini REST report failed (${e.message}); falling back to NVIDIA NIM...")
+            }
+        }
+
         if (!geminiSucceeded) {
             var nvidiaSucceeded = false
             if (nvidiaClient.isConfigured()) {
@@ -784,11 +822,24 @@ class GeminiAiRepository(
             )
         }
 
+        val resolvedGeminiStatus = if (geminiStatus.state != "VERIFIED" && geminiRestClient.isConfigured()) {
+            val restHealth = geminiRestClient.verifyHealth()
+            if (restHealth.state == "VERIFIED") {
+                restHealth
+            } else {
+                geminiStatus.copy(
+                    detail = "${geminiStatus.detail} | REST fallback: ${restHealth.detail}".take(160)
+                )
+            }
+        } else {
+            geminiStatus
+        }
+
         // 2. Verify NVIDIA NIM Automatic Fallback
         val nvidiaStatus = nvidiaClient.verifyHealth()
 
         return DualAiHealthReport(
-            gemini = geminiStatus,
+            gemini = resolvedGeminiStatus,
             nvidia = nvidiaStatus,
             checking = false
         )
@@ -859,6 +910,26 @@ class GeminiAiRepository(
             Log.w(TAG, "Gemini forecast brief timed out; switching to NVIDIA NIM fallback")
         } catch (e: Exception) {
             Log.w(TAG, "Gemini forecast brief failed (${e.message}); switching to NVIDIA NIM fallback")
+        }
+
+        // Layer 1B: Direct Gemini REST Fallback (if configured via Secrets)
+        if (geminiRestClient.isConfigured()) {
+            try {
+                val restText = withTimeout(45_000L) {
+                    geminiRestClient.generateText(
+                        systemInstruction = "You are a concise Indian PSU HR exam forecaster. Output 4 numbered plain-text sections.",
+                        userPrompt = prompt
+                    )
+                }.trim()
+                if (restText.isNotBlank()) {
+                    return AiResult(restText, "GEMINI_REST")
+                }
+            } catch (e: CancellationException) {
+                if (e !is TimeoutCancellationException) throw e
+                Log.w(TAG, "Gemini REST forecast brief timed out; switching to NVIDIA NIM fallback")
+            } catch (e: Exception) {
+                Log.w(TAG, "Gemini REST forecast brief failed (${e.message}); switching to NVIDIA NIM fallback")
+            }
         }
 
         // Layer 2: NVIDIA NIM Automatic Fallback

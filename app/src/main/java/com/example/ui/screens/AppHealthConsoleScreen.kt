@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
@@ -33,20 +35,22 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -73,7 +77,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.AppHealthDiagnosticsReport
+import com.example.data.AppUpdateCheckState
 import com.example.data.CrashShieldHandler
+import com.example.data.GitHubUpdateChecker
 import com.example.ui.components.LocalAdaptiveSpacing
 import com.example.ui.theme.AmberWarning
 import com.example.ui.theme.EmeraldSuccess
@@ -86,7 +92,9 @@ import java.util.Locale
 @Composable
 fun AppHealthConsoleScreen(
     report: AppHealthDiagnosticsReport,
+    updateState: AppUpdateCheckState = AppUpdateCheckState(),
     onRefresh: () -> Unit,
+    onCheckForUpdate: () -> Unit = {},
     onSyncCloudNow: () -> Unit,
     onOpenGoogleSignIn: () -> Unit,
     onRunIntegrityRepair: () -> Unit,
@@ -99,6 +107,7 @@ fun AppHealthConsoleScreen(
     val adaptive = LocalAdaptiveSpacing.current
     var showHandbook by remember { mutableStateOf(true) }
     var copiedFeedback by remember { mutableStateOf(false) }
+    var issueCopiedFeedback by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         onRefresh()
@@ -360,7 +369,97 @@ fun AppHealthConsoleScreen(
                 )
             }
 
-            // 6. Expandable Owner's Personal APK & Old-Phone Sideload Handbook
+            // 6. Free App Upgrades & GitHub Issue Support
+            item {
+                val updateInfo = updateState.info
+                val updateBadge = when {
+                    updateState.checking -> "CHECKING"
+                    updateInfo?.updateAvailable == true -> "UPDATE"
+                    updateState.checkedOnce && updateState.errorMessage == null -> "LATEST"
+                    else -> "FREE CI"
+                }
+                val updateBadgeColor = when {
+                    updateInfo?.updateAvailable == true -> AmberWarning
+                    updateState.errorMessage != null -> MaterialTheme.colorScheme.error
+                    else -> EmeraldSuccess
+                }
+                DiagnosticSectionCard(
+                    icon = Icons.Filled.SystemUpdate,
+                    title = "Free App Upgrades & GitHub Issues",
+                    badgeText = updateBadge,
+                    badgeColor = updateBadgeColor,
+                    body = buildString {
+                        append("Installed: ${report.appVersionLabel}\n")
+                        append(updateState.statusMessage)
+                        if (!updateState.errorMessage.isNullOrBlank()) {
+                            append("\nNote: ${updateState.errorMessage}")
+                        }
+                        if (updateInfo != null && updateInfo.publishedAt.isNotBlank()) {
+                            append("\nPublished: ${updateInfo.publishedAt.take(10)} • ${updateInfo.apkAssetName}")
+                        }
+                    },
+                    actionContent = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(
+                                onClick = onCheckForUpdate,
+                                enabled = !updateState.checking,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("check_github_update_btn")
+                            ) {
+                                if (updateState.checking) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Checking GitHub Releases...")
+                                } else {
+                                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Check Free GitHub Update")
+                                }
+                            }
+                            if (updateInfo != null) {
+                                Button(
+                                    onClick = { openExternalUrl(context, updateInfo.downloadUrl) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("download_latest_apk_btn")
+                                ) {
+                                    Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Download ${updateInfo.apkAssetName} (${GitHubUpdateChecker.formatSizeMb(updateInfo.apkSizeBytes)})")
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val diagSummary = buildSanitizedDiagnosticsSummary(report)
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cm?.setPrimaryClip(ClipData.newPlainText("PSU Pulse Diagnostics", diagSummary))
+                                    issueCopiedFeedback = true
+                                    openExternalUrl(context, GitHubUpdateChecker.NEW_ISSUE_URL)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("report_github_issue_btn")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    if (issueCopiedFeedback) {
+                                        "Diagnostics Copied ✓ Opening GitHub Issues"
+                                    } else {
+                                        "Copy Diagnostics & Open GitHub Issue"
+                                    }
+                                )
+                            }
+                        }
+                    }
+                )
+            }
+
+            // 7. Expandable Owner's Personal APK & Old-Phone Sideload Handbook
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -529,4 +628,28 @@ private fun openAppSettingsForBattery(context: Context) {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     runCatching { context.startActivity(intent) }
+}
+
+private fun openExternalUrl(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
+}
+
+private fun buildSanitizedDiagnosticsSummary(report: AppHealthDiagnosticsReport): String = buildString {
+    appendLine("PSU Pulse Sanitized Diagnostics")
+    appendLine("- App Version: ${report.appVersionLabel}")
+    appendLine("- Room Schema: v${report.roomSchemaVersion}")
+    appendLine("- Overall Grade: ${report.overallGrade}")
+    appendLine("- Network: ${report.networkStatus.transportLabel} (Online=${report.networkStatus.isOnline})")
+    appendLine("- Notifications Granted: ${report.notificationPermissionGranted}")
+    appendLine("- Battery Unrestricted: ${report.batteryOptimizationIgnored}")
+    appendLine("- Protected Records: ${report.protectedRecordsCount}")
+    val crash = report.lastCrashReport
+    if (crash != null) {
+        appendLine("- Last Crash Shield Event: ${crash.exceptionClass}: ${crash.summaryMessage}")
+    } else {
+        appendLine("- Last Crash Shield Event: None")
+    }
 }

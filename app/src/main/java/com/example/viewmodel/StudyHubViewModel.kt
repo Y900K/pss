@@ -12,6 +12,7 @@ import com.example.data.AdaptiveDifficultyProfile
 import com.example.data.AnalyticsDashboardState
 import com.example.data.AppDiagnosticsEngine
 import com.example.data.AppHealthDiagnosticsReport
+import com.example.data.AppUpdateCheckState
 import com.example.data.AppliedExam
 import com.example.data.BacktestSplitMode
 import com.example.data.BadgeProgress
@@ -36,6 +37,7 @@ import com.example.data.ForecastHorizon
 import com.example.data.ForecastStudioState
 import com.example.data.GamificationEngine
 import com.example.data.GeminiAiRepository
+import com.example.data.GitHubUpdateChecker
 import com.example.data.HistoricalComparisonStats
 import com.example.data.JobAlertReminder
 import com.example.data.JobOpeningAlert
@@ -200,6 +202,9 @@ class StudyHubViewModel(
 
     private val _diagnosticsReport = MutableStateFlow(AppHealthDiagnosticsReport())
     val diagnosticsReport: StateFlow<AppHealthDiagnosticsReport> = _diagnosticsReport.asStateFlow()
+
+    private val _appUpdateState = MutableStateFlow(AppUpdateCheckState())
+    val appUpdateState: StateFlow<AppUpdateCheckState> = _appUpdateState.asStateFlow()
 
     // --- Multi-Interval Forecast Studio Controls ---
 
@@ -1634,6 +1639,42 @@ class StudyHubViewModel(
                     fallbackDrillStatus = "Fallback test failed: ${err.localizedMessage}"
                 )
             }
+        }
+    }
+
+    fun checkForAppUpdate() {
+        viewModelScope.launch {
+            if (_appUpdateState.value.checking) return@launch
+            _appUpdateState.value = _appUpdateState.value.copy(
+                checking = true,
+                errorMessage = null,
+                statusMessage = "Checking GitHub Releases (Y900K/pss) for latest APK..."
+            )
+            GitHubUpdateChecker.checkLatestRelease()
+                .onSuccess { info ->
+                    val sizeLabel = GitHubUpdateChecker.formatSizeMb(info.apkSizeBytes)
+                    val remoteLabel = info.remoteBuildNumber?.let { "Build #$it" } ?: info.remoteTag
+                    val msg = if (info.updateAvailable) {
+                        "Newer APK available: $remoteLabel ($sizeLabel). Tap Download below to upgrade in-place."
+                    } else {
+                        "Latest release verified: $remoteLabel ($sizeLabel). You are on ${info.currentVersionLabel}."
+                    }
+                    _appUpdateState.value = AppUpdateCheckState(
+                        checking = false,
+                        checkedOnce = true,
+                        info = info,
+                        statusMessage = msg,
+                        errorMessage = null
+                    )
+                }
+                .onFailure { err ->
+                    _appUpdateState.value = _appUpdateState.value.copy(
+                        checking = false,
+                        checkedOnce = true,
+                        statusMessage = "Could not reach GitHub Releases.",
+                        errorMessage = err.localizedMessage ?: "Network unavailable"
+                    )
+                }
         }
     }
 
