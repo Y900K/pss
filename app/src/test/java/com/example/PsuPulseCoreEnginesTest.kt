@@ -849,5 +849,52 @@ class PsuPulseCoreEnginesTest {
         assertEquals("TRAP", trap.tag)
         assertTrue(trap.body.contains("Section 25F"))
     }
+
+    @Test
+    fun handbookCatalog_containsAll16SeparateTopicPagesWithNavTablesMcqsAndNov2026Updates() {
+        val chapters = com.example.data.HrPayrollHandbookCatalog.chapters
+        assertEquals("Expected all 16 separate sections from the 30-page Nov 2026 Handbook", 16, chapters.size)
+        assertEquals((1..16).toList(), chapters.map { it.sectionNumber })
+        assertEquals(16, chapters.map { it.id }.toSet().size)
+
+        // All 5 Parts should be represented
+        com.example.data.HandbookPart.entries.forEach { part ->
+            val partChapters = com.example.data.HrPayrollHandbookCatalog.chaptersForPart(part)
+            assertTrue("Part ${part.name} must contain at least 2 sections", partChapters.size >= 2)
+        }
+
+        // Verify Prev/Next adjacency boundaries and content richness per topic page
+        chapters.forEachIndexed { idx, ch ->
+            val nav = com.example.data.HrPayrollHandbookCatalog.adjacentNavFor(ch.id)
+            assertNotNull("Missing adjacency nav for ${ch.id}", nav)
+            requireNotNull(nav)
+            assertEquals(16, nav.totalChapters)
+            if (idx == 0) assertNull(nav.previousChapter) else assertEquals(chapters[idx - 1].id, nav.previousChapter?.id)
+            if (idx == 15) assertNull(nav.nextChapter) else assertEquals(chapters[idx + 1].id, nav.nextChapter?.id)
+
+            assertTrue("${ch.id} structured study notes must parse cleanly", com.example.data.StructuredStudyParser.parse(ch.lesson.detailedConceptText).size >= 3)
+            assertTrue("${ch.id} must have >= 3 table rows", ch.lesson.tableRows.size >= 3)
+            assertTrue("${ch.id} must have >= 3 flashcards", ch.lesson.flashcards.size >= 3)
+            assertEquals("${ch.id} must have 2 MCQs", 2, ch.lesson.quickChecks.size)
+            ch.lesson.quickChecks.forEach { mcq ->
+                assertEquals(4, mcq.options.size)
+                assertTrue(mcq.correctIndex in 0..3)
+                assertTrue(mcq.explanation.isNotBlank())
+            }
+        }
+
+        // Verify Nov 2026 legal & tax updates across both Handbook & Core Syllabus
+        val taxSec = com.example.data.HrPayrollHandbookCatalog.findChapter("hb_05_income_tax_salary")!!
+        assertTrue(taxSec.lesson.detailedConceptText.contains("Section 392"))
+        assertTrue(taxSec.lesson.detailedConceptText.contains("Form 130"))
+        val statutorySec = com.example.data.HrPayrollHandbookCatalog.findChapter("hb_06_statutory_dues")!!
+        assertTrue(statutorySec.lesson.detailedConceptText.contains("₹25,000"))
+
+        val ssLesson = com.example.data.CurriculumCatalog.preloadedVisualLessons["labour_social_security_2020"]!!
+        assertTrue(ssLesson.summary.contains("₹25,000"))
+        assertNotNull(com.example.data.CurriculumCatalog.preloadedVisualLessons["hr_payroll_ctc_tax_2025"])
+        assertNotNull(com.example.data.CurriculumCatalog.preloadedVisualLessons["hr_statutory_forms_compliance_2026"])
+        assertNotNull(com.example.data.CurriculumCatalog.preloadedVisualLessons["hr_contract_staffing_apprenticeship"])
+    }
 }
 

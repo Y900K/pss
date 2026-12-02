@@ -98,6 +98,7 @@ import coil.request.ImageRequest
 import com.example.data.AdaptiveDifficultyProfile
 import com.example.data.CoreHrFlashcardItem
 import com.example.data.DifficultyTier
+import com.example.data.HandbookAdjacentNav
 import com.example.data.QuickCheckItem
 import com.example.data.ReadingScale
 import com.example.data.ResolvedVisualMedia
@@ -136,7 +137,9 @@ fun VisualLessonReader(
     onQuickCheckCorrect: () -> Unit,
     onToggleDifficultFlashcard: (CoreHrFlashcardItem) -> Unit = {},
     onQuizThisTopic: () -> Unit,
-    onAutoHeal: () -> Unit = {}
+    onAutoHeal: () -> Unit = {},
+    handbookNav: HandbookAdjacentNav? = null,
+    onOpenHandbookChapter: (String) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val adaptive = LocalAdaptiveSpacing.current
@@ -228,9 +231,12 @@ fun VisualLessonReader(
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
+                    val subtitleText = handbookNav?.let {
+                        "${it.chapter.part.shortTitle} · Sec ${it.chapter.sectionNumber}/${it.totalChapters} (${it.chapter.pageRange})"
+                    } ?: topic.domain
                     Column {
                         Text(
-                            text = topic.domain,
+                            text = subtitleText,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
@@ -253,10 +259,16 @@ fun VisualLessonReader(
                     }
                 },
                 actions = {
+                    val topBadgeText = when {
+                        handbookNav != null -> "Sec %02d/%02d".format(handbookNav.chapter.sectionNumber, handbookNav.totalChapters)
+                        topic.examTag == "BHEL_ET_HR_2026" -> "BHEL ET-HR"
+                        isCommon -> "COMMON"
+                        else -> topic.examTag
+                    }
                     NonWrappingPill(
-                        text = if (topic.examTag == "BHEL_ET_HR_2026") "BHEL ET-HR" else if (isCommon) "COMMON" else topic.examTag,
-                        containerColor = if (isCommon) EmeraldSuccess.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = if (isCommon) EmeraldSuccess else MaterialTheme.colorScheme.primary,
+                        text = topBadgeText,
+                        containerColor = if (handbookNav != null || isCommon) EmeraldSuccess.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = if (handbookNav != null || isCommon) EmeraldSuccess else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(end = 12.dp)
                     )
                 }
@@ -378,90 +390,181 @@ fun VisualLessonReader(
                             rawText = lesson.summary,
                             readingScale = readingScale
                         )
-                        Spacer(Modifier.height(10.dp))
-                        // Adaptive Difficulty Auto-Progression Strip (Easy Start -> 2026-27 Twist)
-                        val tierColor = when (adaptiveProfile.tier) {
-                            DifficultyTier.EASY_START -> EmeraldSuccess
-                            DifficultyTier.EXAM_STANDARD -> MaterialTheme.colorScheme.primary
-                            DifficultyTier.ADVANCED_CASE -> MaterialTheme.colorScheme.tertiary
-                            DifficultyTier.PREDICTED_TWIST -> MaterialTheme.colorScheme.error
-                        }
-                        Surface(
-                            color = tierColor.copy(alpha = 0.11f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(11.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                        if (handbookNav != null) {
+                            Spacer(Modifier.height(10.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    modifier = Modifier.padding(11.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = adaptiveProfile.tier.fullLabel,
+                                        text = "HR, Payroll & Labour Law Handbook · ${handbookNav.chapter.pageRange} · ~${handbookNav.chapter.estimatedMinutes} min read",
                                         style = MonoLabelSmall,
-                                        color = tierColor,
+                                        color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
                                     )
+                                    if (handbookNav.chapter.whatIsNewTags.isNotEmpty()) {
+                                        Text(
+                                            text = "Nov 2026 Highlights: ${handbookNav.chapter.whatIsNewTags.joinToString(" • ")}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Min),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        val prev = handbookNav.previousChapter
+                                        val next = handbookNav.nextChapter
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (prev != null) {
+                                                    onOpenHandbookChapter(prev.id)
+                                                    scope.launch { listState.scrollToItem(0) }
+                                                }
+                                            },
+                                            enabled = prev != null,
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(2.dp))
+                                            Text(
+                                                text = if (prev != null) "Sec %02d".format(prev.sectionNumber) else "Start",
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        OutlinedButton(
+                                            onClick = onBack,
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier.fillMaxHeight()
+                                        ) {
+                                            Text("Index", maxLines = 1, softWrap = false)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (next != null) {
+                                                    onOpenHandbookChapter(next.id)
+                                                    scope.launch { listState.scrollToItem(0) }
+                                                }
+                                            },
+                                            enabled = next != null,
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                        ) {
+                                            Text(
+                                                text = if (next != null) "Sec %02d".format(next.sectionNumber) else "End",
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(Modifier.width(2.dp))
+                                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Spacer(Modifier.height(10.dp))
+                            // Adaptive Difficulty Auto-Progression Strip (Easy Start -> 2026-27 Twist)
+                            val tierColor = when (adaptiveProfile.tier) {
+                                DifficultyTier.EASY_START -> EmeraldSuccess
+                                DifficultyTier.EXAM_STANDARD -> MaterialTheme.colorScheme.primary
+                                DifficultyTier.ADVANCED_CASE -> MaterialTheme.colorScheme.tertiary
+                                DifficultyTier.PREDICTED_TWIST -> MaterialTheme.colorScheme.error
+                            }
+                            Surface(
+                                color = tierColor.copy(alpha = 0.11f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(11.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = adaptiveProfile.tier.fullLabel,
+                                            style = MonoLabelSmall,
+                                            color = tierColor,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Level ${adaptiveProfile.tier.level}/4",
+                                            style = MonoLabelSmall,
+                                            color = tierColor
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { adaptiveProfile.progressToNextTier.coerceIn(0.15f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp)),
+                                        color = tierColor,
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                    )
                                     Text(
-                                        text = "Level ${adaptiveProfile.tier.level}/4",
-                                        style = MonoLabelSmall,
-                                        color = tierColor
+                                        text = adaptiveProfile.reason,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                LinearProgressIndicator(
-                                    progress = { adaptiveProfile.progressToNextTier.coerceIn(0.15f, 1f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(6.dp)
-                                        .clip(RoundedCornerShape(3.dp)),
-                                    color = tierColor,
-                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                                )
-                                Text(
-                                    text = adaptiveProfile.reason,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
-                        }
 
-                        Spacer(Modifier.height(12.dp))
-                        FilledTonalButton(
-                            onClick = onGenerateWithGemini,
-                            enabled = lessonAiState !is AiTaskState.Loading,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("generate_visual_lesson_gemini_btn")
-                        ) {
-                            if (lessonAiState is AiTaskState.Loading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text("Building ${adaptiveProfile.tier.shortLabel} Visual + Text Lesson…")
-                            } else {
-                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("AI Deepen to ${adaptiveProfile.tier.shortLabel} (Optional)")
+                            Spacer(Modifier.height(12.dp))
+                            FilledTonalButton(
+                                onClick = onGenerateWithGemini,
+                                enabled = lessonAiState !is AiTaskState.Loading,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("generate_visual_lesson_gemini_btn")
+                            ) {
+                                if (lessonAiState is AiTaskState.Loading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Building ${adaptiveProfile.tier.shortLabel} Visual + Text Lesson…")
+                                } else {
+                                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("AI Deepen to ${adaptiveProfile.tier.shortLabel} (Optional)")
+                                }
                             }
-                        }
-                        if (lessonAiState is AiTaskState.Error) {
-                            Spacer(Modifier.height(10.dp))
-                            SubtleRecoveryBanner(
-                                visible = true,
-                                message = lessonAiState.message,
-                                severity = BannerSeverity.OFFLINE_FALLBACK,
-                                title = "AI Deep-Dive Temporarily Offline",
-                                retryLabel = "Retry Deepen",
-                                onRetry = onGenerateWithGemini,
-                                onAutoHeal = onAutoHeal,
-                                testTagPrefix = "lesson_ai_recovery"
-                            )
+                            if (lessonAiState is AiTaskState.Error) {
+                                Spacer(Modifier.height(10.dp))
+                                SubtleRecoveryBanner(
+                                    visible = true,
+                                    message = lessonAiState.message,
+                                    severity = BannerSeverity.OFFLINE_FALLBACK,
+                                    title = "AI Deep-Dive Temporarily Offline",
+                                    retryLabel = "Retry Deepen",
+                                    onRetry = onGenerateWithGemini,
+                                    onAutoHeal = onAutoHeal,
+                                    testTagPrefix = "lesson_ai_recovery"
+                                )
+                            }
                         }
                     }
                 }
@@ -724,60 +827,138 @@ fun VisualLessonReader(
                 }
             }
 
-            // 8. Action Bar: Mark Covered (+30 XP) / Needs Revision / Launch CBT Quiz
+            // 8. Action Bar: Mark Covered / Read + Handbook Chapter Stepper OR Quiz Launcher
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                if (handbookNav != null) {
+                    val isRead = topic.status == TopicStatus.COVERED.code
+                    val prev = handbookNav.previousChapter
+                    val next = handbookNav.nextChapter
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
-                            onClick = { onUpdateStatus(TopicStatus.COVERED) },
+                            onClick = {
+                                onUpdateStatus(if (isRead) TopicStatus.NOT_STARTED else TopicStatus.COVERED)
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .testTag("mark_topic_covered_btn")
+                                .fillMaxWidth()
+                                .testTag("mark_handbook_read_btn")
                         ) {
                             Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(
-                                text = if (topic.masteryXpAwarded) "Covered" else "Covered (+30 XP)",
+                                text = if (isRead) "Section Marked Read ✓ (Tap to Unmark)" else "Mark Section %02d Complete".format(handbookNav.chapter.sectionNumber),
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        OutlinedButton(
-                            onClick = { onUpdateStatus(TopicStatus.NEEDS_REVISION) },
-                            shape = RoundedCornerShape(12.dp),
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .testTag("flag_topic_revision_btn")
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Filled.Flag, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Flag Revision",
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            OutlinedButton(
+                                onClick = {
+                                    if (prev != null) {
+                                        onOpenHandbookChapter(prev.id)
+                                        scope.launch { listState.scrollToItem(0) }
+                                    }
+                                },
+                                enabled = prev != null,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = if (prev != null) "Prev: Sec %02d".format(prev.sectionNumber) else "First Page",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = {
+                                    if (next != null) {
+                                        onOpenHandbookChapter(next.id)
+                                        scope.launch { listState.scrollToItem(0) }
+                                    } else {
+                                        onBack()
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            ) {
+                                Text(
+                                    text = if (next != null) "Next: Sec %02d".format(next.sectionNumber) else "Back to Index",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
-                    FilledTonalButton(
-                        onClick = onQuizThisTopic,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("quiz_this_topic_btn")
-                    ) {
-                        Icon(Icons.Filled.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Generate AI Difficult-Topic Quiz on This Chapter")
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = { onUpdateStatus(TopicStatus.COVERED) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .testTag("mark_topic_covered_btn")
+                            ) {
+                                Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = if (topic.masteryXpAwarded) "Covered" else "Covered (+30 XP)",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { onUpdateStatus(TopicStatus.NEEDS_REVISION) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .testTag("flag_topic_revision_btn")
+                            ) {
+                                Icon(Icons.Filled.Flag, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Flag Revision",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        FilledTonalButton(
+                            onClick = onQuizThisTopic,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("quiz_this_topic_btn")
+                        ) {
+                            Icon(Icons.Filled.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Generate AI Difficult-Topic Quiz on This Chapter")
+                        }
                     }
                 }
             }

@@ -41,6 +41,9 @@ object CurriculumCatalog {
         SeedTopicDef("hrm_hrp_job_eval", "HRM & Strategic HR", "[COMMON · ALL PSU HR] HRP, Job Analysis & Job Evaluation (Point Factor, Hay, Ranking)", "BOTH", "HIGH"),
         SeedTopicDef("hrm_performance_appraisal", "HRM & Strategic HR", "[COMMON · ALL PSU HR] Performance Appraisal (BARS, MBO, 360°, Assessment Center) & Errors", "BOTH", "HIGH"),
         SeedTopicDef("hrm_compensation_analytics", "HRM & Strategic HR", "[COMMON · ALL PSU HR] Compensation Theories, Incentives, HRIS & HR Analytics Metrics", "BOTH", "CORE"),
+        SeedTopicDef("hr_payroll_ctc_tax_2025", "HRM & Strategic HR", "[COMMON · ALL PSU HR] Payroll Formulas, CTC Architecture & Income-tax Act 2025 (Sec 392 / Form 130)", "BOTH", "HIGH"),
+        SeedTopicDef("hr_statutory_forms_compliance_2026", "Labour Codes & Legislation", "[COMMON · ALL PSU HR] Statutory Rates (PF ₹25k Ceiling), PT/LWF, DPDP Act 2023 & Forms Calendar", "BOTH", "HIGH"),
+        SeedTopicDef("hr_contract_staffing_apprenticeship", "Labour Codes & Legislation", "[COMMON · ALL PSU HR] Contract Labour (OSHWC), Staffing Billing & Apprenticeship (NAPS/NATS)", "BOTH", "CORE"),
 
         // 4. Organizational Behaviour & OD (Common Core + Peer PSU Uncommon)
         SeedTopicDef("ob_motivation_theories", "Organizational Behaviour & OD", "[COMMON · ALL PSU HR] Motivation Theories (Maslow, Herzberg, Vroom, Equity, ERG, McClelland)", "BOTH", "HIGH"),
@@ -85,7 +88,7 @@ object CurriculumCatalog {
             topicId = "labour_four_codes_map",
             topicTitle = "[COMMON · ALL PSU HR] 4 New Labour Codes Consolidation Map (29 Acts → 4 Codes)",
             domain = "Labour Codes & Legislation",
-            summary = "India consolidated 29 central labour statutes into 4 uniform codes to simplify compliance, standardize the definition of 'Wages' (50% rule), recognize gig/platform workers, and modernize dispute and safety thresholds. Both CONCOR HR and CWC PG exams test exact Act-to-Code mapping and numerical threshold shifts.",
+            summary = "India consolidated 29 central labour statutes into 4 uniform Codes—in force since 21 November 2025 (final central rules notified 8–9 May 2026)—standardizing the definition of 'Wages' (50% rule), recognizing gig/platform workers, and updating PF ceiling (₹25,000 from 17 Sep 2026).",
             diagramTitle = "29 Central Acts → 4 Consolidated Labour Codes",
             diagramType = "MATRIX",
             diagramNodes = listOf(
@@ -224,34 +227,35 @@ object CurriculumCatalog {
 
         "labour_social_security_2020" to VisualLesson(
             topicId = "labour_social_security_2020",
-            topicTitle = "Social Security Code 2020 — EPF, ESI, Gratuity & Maternity Benefit",
+            topicTitle = "Social Security Code 2020 — EPF (₹25k Ceiling), ESI, Gratuity & Maternity Benefit",
             domain = "Labour Codes & Legislation",
-            summary = "Brings EPF, ESI, Payment of Gratuity, Maternity Benefit, Employees' Compensation, and Gig/Platform worker welfare under one umbrella. Frequently tested for exact numerical thresholds, maternity weeks, and gratuity calculation formulas in PSU HR CBTs.",
-            diagramTitle = "Social Security Benefits Eligibility Matrix",
+            summary = "Brings EPF, ESI, Payment of Gratuity, Maternity Benefit, Employees' Compensation, and Gig/Platform worker welfare under one umbrella. Updated Nov 2026: EPF/EPS/EDLI wage ceiling rose from ₹15,000 to ₹25,000 effective 17 Sep 2026 (S.O. 5109(E)), while ESIC stays ₹21,000.",
+            diagramTitle = "Social Security Benefits Eligibility & Nov 2026 Ceilings",
             diagramType = "MATRIX",
             diagramNodes = listOf(
-                "EPF (Provident Fund): Mandatory for ≥20 employees; statutory contribution 10% (or 12% notified) of Wages",
-                "ESIC (Health Insurance): Mandatory for ≥10 employees (even 1 worker for hazardous processes); Wage ceiling ₹21,000/month",
-                "Gratuity: Mandatory for ≥10 employees; 5 yrs continuous service (1 yr for Fixed-Term; 3 yrs for Working Journalists; 0 yrs on death/disablement)",
+                "EPF / EPS / EDLI (Updated 17 Sep 2026): Mandatory for ≥20 employees; Employee 12% + Employer 12% (EPS 8.33% + EPF 3.67%) + separate Admin 0.5% + EDLI 0.5% (max ₹125/mo; benefit ₹2.5L–₹7L) up to ₹25,000 wage ceiling (Govt adds 1.16% EPS up to ₹15,000)",
+                "ESIC (Health Insurance): Mandatory for ≥10 employees (20 in some states); Employee 0.75% + Employer 3.25% on wages up to ₹21,000/month (₹25,000 for Persons with Disability; employee share nil if daily wage ≤ ₹176)",
+                "Gratuity: Mandatory for ≥10 employees; 5 yrs continuous service (1 yr for Fixed-Term FTC; 3 yrs for Working Journalists; 0 yrs on death/disablement)",
                 "Maternity Benefit: ≥10 employees; 80 days worked in past 12 months; 26 weeks (up to 2 children) / 12 weeks (3rd+ child or adopting/commissioning mother); Crèche at ≥50 employees"
             ),
-            tableHeaders = listOf("Benefit", "Applicability", "Key Formula / Quantum"),
+            tableHeaders = listOf("Benefit", "Applicability / Ceiling (Nov 2026)", "Key Formula / Quantum"),
             tableRows = listOf(
-                "Gratuity (Regular)|≥10 staff, 5 yrs service|(15 / 26) × Last Drawn (Basic+DA) × Years; Tax-free cap ₹20 Lakh (₹25L Central Govt DA≥50%)",
-                "Gratuity (Seasonal)|≥10 staff|7 days' wages per season",
-                "Maternity Leave|≥10 staff, 80 days worked|26 wks (max 8 wks pre-delivery) for 1st & 2nd child; 12 wks thereafter",
-                "Miscarriage Leave|Maternity Benefit|6 weeks immediately following miscarriage",
+                "PF (EPF + EPS)|≥20 staff; ₹25,000 ceiling (17 Sep 2026)|Emp 12%; Er 12% (EPS 8.33% + EPF 3.67%) + 0.5% Admin",
+                "EDLI Insurance|≥20 staff; ₹25,000 ceiling|Er 0.5% (max ₹125/mo, ₹75 earlier); Benefit ₹2.5L–₹7L",
+                "ESIC Medical|≥10 staff; ₹21,000 (₹25k PwD)|Emp 0.75% + Er 3.25% (Emp Nil if daily wage ≤ ₹176)",
+                "Gratuity (Regular / FTC)|≥10 staff; 5 yrs (1 yr FTC)|(15 / 26) × Last Drawn (Basic+DA) × Years; ₹20L tax-free cap",
+                "Maternity Leave|≥10 staff; 80 days worked|26 wks (max 8 wks pre-delivery) for 1st–2nd child; 12 wks after",
                 "Aggregator Gig Fund|Platform aggregators|1%–2% of annual turnover (capped at 5% of gig payouts)"
             ),
-            psuExampleTitle = "PSU HR Gratuity & Maternity Calculation",
-            psuExampleBody = "An Executive (HR) at a PSU leaves after 7 years and 8 months of continuous service with last drawn Basic + DA = ₹78,000. Under the rounding rule (>6 months rounds up), completed years = 8. Gratuity = (15/26) × 78,000 × 8 = ₹3,60,000. If she were a Fixed-Term Employee completing 2 years, she would STILL receive pro-rata gratuity under Social Security Code 2020.",
+            psuExampleTitle = "PSU HR Sep 2026 PF Split & Gratuity Calculation",
+            psuExampleBody = "For September 2026 payroll after S.O. 5109(E), PF ceiling split mid-month: 1–16 Sep calculated on ₹15,000 ceiling and 17–30 Sep on ₹25,000 ceiling inside one combined ECR. For Gratuity: an HR Executive leaving after 7 yrs 8 mos with Basic+DA = ₹78,000 gets (15/26) × 78,000 × 8 = ₹3,60,000; an FTC employee completing 2 yrs qualifies for pro-rata gratuity (1-year threshold).",
             formulasAndMnemonics = listOf(
-                "Gratuity Formula: (15 ÷ 26) × Last Drawn (Basic + DA) × Completed Years (>6 months = +1 year)",
-                "Maternity Crèche Rule: ≥50 employees → Crèche facility + 4 visits per day (including rest interval)"
+                "PF Ceiling Split: ₹15,000 (until 16 Sep 2026) → ₹25,000 (from 17 Sep 2026); ESIC remains ₹21,000",
+                "Gratuity Formula: (15 ÷ 26) × Last Drawn (Basic + DA) × Completed Years (>6 months = +1 year)"
             ),
             examTraps = listOf(
-                "TRAP: 26 weeks maternity leave applies ONLY to women with fewer than 2 surviving children; for 3rd child onwards it drops to 12 weeks (max 6 weeks pre-delivery).",
-                "TRAP: Gratuity denominator is 26 working days (NOT 30 days) for non-seasonal establishments!"
+                "TRAP: Employer PF is 12% (EPS 8.33% + EPF 3.67%) — Admin 0.5% and EDLI 0.5% are SEPARATE charges (max EDLI ₹125/mo at ₹25k ceiling, up from ₹75)!",
+                "TRAP: Gratuity denominator is 26 working days (NOT 30), and Fixed-Term Employees qualify after just 1 year!"
             ),
             quickChecks = listOf(
                 QuickCheckItem(
@@ -323,7 +327,7 @@ object CurriculumCatalog {
             diagramType = "COMPARE",
             diagramNodes = listOf(
                 "Traditional (Past-Oriented): Graphic Rating Scale, Ranking, Paired Comparison [N(N-1)/2], Forced Distribution (Bell Curve), Critical Incident, Essay",
-                "Modern (Future/Development-Oriented): MBO (Peter Drucker, 1954), BARS (Smith & Kendall), 360-Degree Feedback, Assessment Centers (In-Basket, Leaderless GD), HR Accounting"
+                "Modern (Future/Development-Oriented): MBO (Peter Drucker, 1954), BARS (Smith & Kendall), OKR, 9-Box Grid (Performance × Potential), 360-Degree Feedback, Assessment Centers (In-Basket, Leaderless GD)"
             ),
             tableHeaders = listOf("Rater Error / Bias", "What Happens", "Exam Cue / Example"),
             tableRows = listOf(
@@ -334,10 +338,10 @@ object CurriculumCatalog {
                 "Spillover Effect|Past year's rating biases current year|Last year's 'Outstanding' automatically repeated"
             ),
             psuExampleTitle = "PSU Bell Curve & MBO Appraisal Practice",
-            psuExampleBody = "Maharatna & Navratna PSUs use a Forced Distribution Bell Curve (e.g., max 15% Outstanding) aligned with KRA/MBO targets set jointly at the start of the financial year. For selecting Deputy Managers to Senior Manager roles, PSUs use Assessment Centers featuring In-Basket exercises and Behavioral Event Interviews (BEI) to evaluate potential rather than just past output.",
+            psuExampleBody = "Maharatna & Navratna PSUs use a Forced Distribution Bell Curve (e.g., max 15% Outstanding) aligned with SMART KRA/MBO targets (Specific, Measurable, Achievable, Relevant, Time-bound — note 'R' stands for Relevant, NOT 'Reliable'). For selecting Deputy Managers to Senior Manager roles, PSUs use Assessment Centers featuring In-Basket exercises and 9-Box succession grids.",
             formulasAndMnemonics = listOf(
-                "Paired Comparison Formula: Total Comparisons = N(N − 1) ÷ 2 (e.g., for 10 employees = 45 pairs)",
-                "BARS = Behaviorally Anchored Rating Scales (combines Critical Incidents + Graphic Rating Scale)"
+                "SMART Goal Acronym: Specific · Measurable · Achievable · RELEVANT (not Reliable!) · Time-bound",
+                "Paired Comparison Formula: Total Comparisons = N(N − 1) ÷ 2 (e.g., for 10 employees = 45 pairs)"
             ),
             examTraps = listOf(
                 "TRAP: Assessment Centers primarily measure FUTURE POTENTIAL (for promotion/leadership), NOT just past performance.",
@@ -651,7 +655,8 @@ object CurriculumCatalog {
             ),
             tableHeaders = listOf("Act / Rule", "Key Statutory Timeline / Fact", "HR Officer Relevance"),
             tableRows = listOf(
-                "POSH Act 2013|ICC mandatory for ≥10 staff; Inquiry ≤90 days|50% women members + 1 external NGO/legal member",
+                "POSH Act 2013|ICC mandatory for ≥10 staff; Inquiry ≤90 days|50% women members + 1 external NGO/legal member; ₹50k fine",
+                "DPDP Act 2023 & Rules|Rules Nov 2025; Core duties 13 May 2027|Employer = Data Fiduciary; Staff = Data Principal; up to ₹250 Cr fine",
                 "RTI Act 2005|30 days normal; 48 hrs life/liberty; ₹10 fee|HR acts as APIO/CPIO for recruitment & roster queries",
                 "CWC Statutory Base|Warehousing Corporations Act, 1962|Navratna PSU; regulates agri, cold-chain & bonded storage",
                 "CONCOR Base|Incorporated March 1988 (Ministry of Railways)|Largest ICD & container rail operator in India"

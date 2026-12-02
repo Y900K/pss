@@ -62,11 +62,15 @@ object VisualMediaCatalog {
         val tagUpper = examTag.uppercase()
         return when {
             idLower.startsWith("bhel_") || tagUpper.contains("BHEL") -> KEY_BHEL
-            domLower.contains("labour") || domLower.contains("industrial") || idLower.startsWith("labour_") || idLower.startsWith("ir_") -> KEY_LABOUR
+            domLower.contains("labour") || domLower.contains("industrial") || idLower.startsWith("labour_") || idLower.startsWith("ir_") ||
+                idLower.startsWith("hr_statutory") || idLower.startsWith("hr_contract") ||
+                idLower.startsWith("hb_06") || idLower.startsWith("hb_07") || idLower.startsWith("hb_08") ||
+                idLower.startsWith("hb_09") || idLower.startsWith("hb_14") -> KEY_LABOUR
             domLower.contains("supply chain") || domLower.contains("warehousing") || domLower.contains("marketing") ||
                 idLower.startsWith("scm_") || idLower.startsWith("mkt_") || idLower.startsWith("concor_") -> KEY_SCM
             domLower.contains("quant") || domLower.contains("reasoning") || domLower.contains("english") ||
-                idLower.startsWith("quant_") || idLower.startsWith("reas_") || idLower.startsWith("ga_") -> KEY_APTITUDE
+                idLower.startsWith("quant_") || idLower.startsWith("reas_") || idLower.startsWith("ga_") ||
+                idLower.startsWith("hb_15") || idLower.startsWith("hb_16") -> KEY_APTITUDE
             else -> KEY_HRM_OB
         }
     }

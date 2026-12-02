@@ -954,6 +954,183 @@ object PreloadedStudyPacks {
                 )
             ),
             bundledImageKey = VisualMediaCatalog.KEY_BHEL
+        ),
+
+        "hr_payroll_ctc_tax_2025" to VisualLesson(
+            topicId = "hr_payroll_ctc_tax_2025",
+            topicTitle = "[COMMON · ALL PSU HR] Payroll Formulas, CTC Architecture & Income-tax Act 2025 (Sec 392 / Form 130)",
+            domain = "HRM & Strategic HR",
+            difficultyTier = 2,
+            plainEnglishIntro = "Start Simple: Payroll turns attendance and CTC components into take-home salary, while TDS under the Income-tax Act 2025 (effective 1 April 2026) renumbered classic payroll forms and sections (Section 192 → 392, Form 16 → Form 130, Form 24Q → Form 138, Form 12BB → Form 124).",
+            everydayAnalogy = "Everyday Analogy: Think of Gross Salary as the total bill on a restaurant receipt, Net Salary as what hits your bank after PF/PT/TDS, and CTC as the employer's total cost including kitchen overhead (employer PF, Admin, EDLI, ESI, Gratuity provision).",
+            summary = "Bridges hands-on Indian Payroll Accounting with the Income-tax Act 2025 (effective 1 Apr 2026), LOP divisor rules (30 vs 31 vs 26 days), Off-roll/Apprentice/FTC CTC models, Worked Monthly Payslip & Full-and-Final (F&F) Settlement.",
+            detailedConceptText = "1. Five Core Payroll Formulas:\n• Gross Salary = Basic + HRA + Allowances (all earnings before deductions).\n• Net Salary = Gross Salary − Employee Deductions (PF, ESI, PT, TDS, canteen/loan recoveries).\n• CTC (Cost to Company) = Gross + Employer Contributions (EPF 3.67% + EPS 8.33% + PF Admin 0.5% + EDLI 0.5% + Employer ESI 3.25% + Gratuity Provision 4.81% of Basic + Insurance).\n• Earned Salary = Standard Salary × (Paid Days − LOP) ÷ Days in Month (Arrears typically use a 30-day basis).\n• Overtime Rate = (Monthly Pay ÷ 30 ÷ 8) × 2 × Overtime Hours.\n2. LOP Divisor Impact (₹30,000 Monthly Pay in a 31-Day Month):\n• 30-day fixed divisor = ₹1,000.00/day | Actual 31-day divisor = ₹967.74/day | 26 working-day divisor = ₹1,153.85/day.\n3. Income-tax Act 2025 Renaming (Effective 1 Apr 2026):\n• TDS on Salary = Section 392 (was Sec 192) · Annual Certificate = Form 130 (was Form 16, Form 16 still applies for FY 2025-26) · Employee Tax Declaration = Form 124 (was Form 12BB) · Quarterly TDS Return = Form 138 (was Form 24Q: 31 Jul, 31 Oct, 31 Jan, 31 May) · Zero-Tax Rebate = Section 157 (was Sec 87A).\n4. New Tax Regime (Default, FY 2026-27): Standard Deduction ₹75,000 (Old: ₹50,000); Rebate makes taxable income up to ₹12L (~₹12.75L salary) tax-free; Employer NPS up to 14% of Basic+DA exempt; 4% Health & Education Cess; Professional Tax deductible under both regimes.",
+            diagramTitle = "Monthly Payroll Cycle & Income-tax Act 2025 Flow",
+            diagramType = "FLOW",
+            diagramNodes = listOf(
+                "1. Cut-off (~25th): Freeze attendance, LOP, overtime, joiners, leavers & Form 124 tax declarations",
+                "2. Process & Validate: Compute Earned Gross, 50% Wage check, PF (₹25k cap), ESI (₹21k cap), PT & Sec 392 TDS",
+                "3. Pay by 7th: Credit net salaries & issue payslips (F&F within 2 working days of exit)",
+                "4. Remit Dues: TDS challan by 7th · PF ECR & ESIC by 15th · PT/LWF per state schedule",
+                "5. Tax Filings: Quarterly Form 138 (31 Jul/Oct/Jan/May) & Annual Form 130 certificate by 15 June"
+            ),
+            tableHeaders = listOf("Income-tax Purpose", "Old Act 1961", "Income-tax Act 2025 (1 Apr 2026+)"),
+            tableRows = listOf(
+                "TDS on Salary|Section 192|Section 392",
+                "Annual TDS Certificate|Form 16 (till FY 25-26)|Form 130 (due 15 June)",
+                "Employee Tax Declaration|Form 12BB|Form 124 (regime & deductions)",
+                "Quarterly Salary TDS Return|Form 24Q|Form 138 (31 Jul/Oct/Jan/May)",
+                "Rebate (Tax Nil ≤ ₹12L taxable)|Section 87A (old ₹5L)|Section 157 (~₹12.75L salary nil tax)"
+            ),
+            workedStepByStepExample = "Worked Payroll Slip & CTC + F&F Settlement:\nA. Monthly Payslip (Gujarat): Basic ₹20,000 + HRA ₹10,000 + Special Allowance ₹10,000 = Gross ₹40,000 (50% wage rule satisfied). Deductions: Employee PF (12% × ₹20k) = ₹2,400 + Gujarat PT = ₹200 + TDS = ₹0 → Net Pay = ₹37,400. Employer Cost (CTC): ₹40,000 + Er PF ₹2,400 (EPS ₹1,666 + EPF ₹734) + Admin 0.5% (₹100) + EDLI 0.5% (₹100) + Gratuity 4.81% (₹962) = ₹43,562/month.\nB. Full & Final Settlement (Exit 20 Nov 2026, 6 yrs 4 mos service, 30d notice short): Pending Salary 20d = ₹26,667 + Leave Encashment 10d (₹20k÷30×10) = ₹6,667 + Gratuity (₹20k×15÷26×6) = ₹69,231 − Notice Recovery 30d (₹40,000) − PF 12% on ₹13,333 (₹1,600) − PT (₹200) = Net F&F ₹60,765 (payable within 2 working days).",
+            psuExampleTitle = "Old vs. New Regime & HRA Exemption Formula Check",
+            psuExampleBody = "On ₹18,00,000 salary under New Regime (2026-27): Taxable = ₹18,00,000 − ₹75,000 = ₹17,25,000. Slab tax = ₹20,000 (4–8L @ 5%) + ₹40,000 (8–12L @ 10%) + ₹60,000 (12–16L @ 15%) + ₹25,000 (1.25L @ 20%) = ₹1,45,000 + 4% Cess (₹5,800) = ₹1,50,800/yr (~₹12,567/mo TDS). Under Old Regime, HRA exemption = least of: Actual HRA, Rent Paid − 10%(Basic+DA), or 50% metro / 40% non-metro.",
+            formulasAndMnemonics = listOf(
+                "Income-tax 2025 Numbers: Sec 192→392 · Form 16→130 · Form 12BB→124 · Form 24Q→138 · Sec 87A→157",
+                "Monthly Deadlines: 7th (Salary & TDS Deposit) · 15th (PF ECR & ESIC) · 25th (Attendance Cut-off)"
+            ),
+            examTraps = listOf(
+                "TRAP: Form 16 remains valid for FY 2025-26; Form 130 applies from FY 2026-27 onwards under the Income-tax Act 2025!",
+                "TRAP: Leave encashment is exempt up to ₹25 lakh on retirement/resignation for private staff; Employer NPS up to 14% of (Basic+DA) is exempt under New Regime."
+            ),
+            flashcards = listOf(
+                StudyFlashcard("What replaced Form 16, Form 24Q & Sec 192 under Income-tax Act 2025?", "Form 16 → Form 130 · Form 24Q → Form 138 · Sec 192 → Sec 392 · Form 12BB → Form 124.", "TAX 2025"),
+                StudyFlashcard("New Regime Standard Deduction & zero-tax rebate limit (2026-27)?", "₹75,000 Standard Deduction; nil tax up to ₹12L taxable income (~₹12.75L salary) u/s 157.", "THRESHOLD"),
+                StudyFlashcard("Exact CTC formula vs Gross & Net Salary?", "Net = Gross − Deductions; CTC = Gross + Er PF/EPS/Admin/EDLI/ESI + Gratuity provision (4.81%).", "FORMULA")
+            ),
+            quickChecks = listOf(
+                QuickCheckItem(
+                    question = "Under the Income-tax Act 2025 (effective 1 April 2026), what replaced Form 16 and Section 192 for salary TDS?",
+                    options = listOf("Form 124 and Section 157", "Form 130 and Section 392", "Form 138 and Section 192", "Form 130 and Section 87A"),
+                    correctIndex = 1,
+                    explanation = "Section 392 governs salary TDS, Form 130 is the annual TDS certificate (due 15 June), Form 124 is declaration, and Form 138 is quarterly return."
+                ),
+                QuickCheckItem(
+                    question = "An employee resigns after 6 years 4 months with Basic ₹20,000, Gross ₹40,000, and 10 days EL. What is the Gratuity component?",
+                    options = listOf("₹60,000", "₹69,231", "₹80,769", "₹1,20,000"),
+                    correctIndex = 1,
+                    explanation = "Completed years = 6 (4 months < 6). Gratuity = (15 ÷ 26) × 20,000 × 6 = ₹69,231."
+                )
+            ),
+            bundledImageKey = VisualMediaCatalog.KEY_HRM_OB
+        ),
+
+        "hr_statutory_forms_compliance_2026" to VisualLesson(
+            topicId = "hr_statutory_forms_compliance_2026",
+            topicTitle = "[COMMON · ALL PSU HR] Statutory Rates (PF ₹25k Ceiling), PT/LWF, DPDP Act 2023 & Forms Calendar",
+            domain = "Labour Codes & Legislation",
+            difficultyTier = 2,
+            plainEnglishIntro = "Start Simple: HR compliance boils down to two halves — exact contribution rates/ceilings (updated in Sep–Nov 2026!) and filing the right forms, registers, and data-privacy protections before their monthly/quarterly/annual deadlines.",
+            everydayAnalogy = "Everyday Analogy: Think of monthly compliance like an airline pre-flight checklist: salary & TDS leave by the 7th, PF ECR & ESIC take off by the 15th, and quarterly Form 138 / annual Bonus keep the statutory licence clean.",
+            summary = "Consolidates Nov 2026 statutory rates (PF ₹25,000 ceiling, EDLI ₹125 max, ESIC ₹21,000), Sep 2026 split calculation, PT/LWF state snapshots, DPDP Act 2023 & Rules Nov 2025 (13 May 2027 duties / ₹250 Cr fine), and the complete Compliance Forms & 7 Registers checklist.",
+            detailedConceptText = "1. Updated Nov 2026 Statutory Numbers:\n• PF (20+ staff): Employee 12%, Employer 12% (EPS 8.33% + EPF 3.67%) + Admin 0.5% + EDLI 0.5% (max ₹125/mo, benefit ₹2.5L–₹7L) up to ₹25,000 wage ceiling from 17 Sep 2026 (S.O. 5109(E)); Govt adds 1.16% EPS up to ₹15k.\n• Sep 2026 Transition: 1–16 Sep on ₹15k ceiling + 17–30 Sep on ₹25k ceiling, filed in one ECR (ESIC rounds up to next ₹1; PF to nearest ₹1).\n• ESIC (10+ staff; 20 in some states): Emp 0.75% + Er 3.25% on wages ≤ ₹21,000 (₹25,000 PwD); Emp share nil if daily wage ≤ ₹176.\n• Bonus: 8.33% min to 20% max (wages ≤ ₹21k, 30+ days worked, due within 8 months / 30 Nov for March FY).\n2. Professional Tax (PT) & LWF:\n• PT capped at ₹2,500/year Constitutionally; Gujarat = Nil ≤₹12k, ₹200/mo above (₹2,400/yr); Maharashtra Men = Nil ≤₹7.5k, ₹175 (7,501–10k), ₹200/mo & ₹300 Feb (₹2,500/yr); Maharashtra Women = Nil ≤₹25k; UP = Nil PT; TN/Kerala = Half-yearly.\n• LWF: Small fixed employee + employer shares in states like MH, GJ, KA, TN, WB.\n3. DPDP Act 2023 & DPDP Rules (Nov 2025):\n• Employer = Data Fiduciary; Candidate/Employee = Data Principal; Board began 2025; Core employer duties start 13 May 2027.\n• 6 HR Duties: Plain-language Notice & Purpose, Need-based Employment Use, Security/Encryption/Access logs, Vendor DP clauses (payroll/BGV/HRMS), Breach plan, Record Deletion. Penalty up to ₹250 crore!\n4. Key Forms & 7 Mandatory Registers:\n• PF: Form 11 (decl.), ECR, Form 19 (settlement), Form 10C (EPS withdrawal), Form 13 (transfer).\n• Registers: Employee/Muster Roll, Wage, Overtime, Leave, Deductions & Advances, Accident & Safety, Contractor/Contract-worker records (Labour Codes promote electronic One Registration, One Licence, One Return).",
+            diagramTitle = "Monthly, Quarterly & Annual HR Compliance Calendar",
+            diagramType = "FLOW",
+            diagramNodes = listOf(
+                "25th of Month: Payroll attendance, LOP, overtime & contract worker inputs freeze",
+                "By 7th Next Month: Monthly Salary disbursement (Code on Wages) + TDS deposit with TAN",
+                "By 15th Next Month: PF combined ECR + ESIC monthly contribution & return",
+                "Month End / State Schedule: Professional Tax (≤₹2,500/yr) & Labour Welfare Fund (LWF)",
+                "Quarterly (31 Jul/Oct/Jan/May): Form 138 TDS Return | Annual: Form 130 (15 Jun) & Bonus (30 Nov)"
+            ),
+            tableHeaders = listOf("Compliance Item", "Rates / Threshold (Nov 2026)", "Due Date / Key Rule"),
+            tableRows = listOf(
+                "EPF / EPS / EDLI|12% Emp + 12% Er + 0.5% Admin + 0.5% EDLI|Ceiling ₹25,000 (17 Sep 2026+); ECR due 15th",
+                "ESIC|0.75% Emp + 3.25% Er (≤₹21k; ₹25k PwD)|Emp nil if daily wage ≤₹176; due 15th",
+                "Professional Tax (PT)|Constitutional cap ₹2,500/yr|MH Men ₹2,500; Women Nil ≤₹25k; UP Nil",
+                "DPDP Act 2023|Employer = Fiduciary; Staff = Principal|Core duties 13 May 2027; penalties ≤₹250 Cr",
+                "PF Key Forms|Form 11 / ECR / 19 / 10C / 13|Plus 7 electronic registers & Shops & Est. display"
+            ),
+            workedStepByStepExample = "Worked Compliance Calculation (₹20,000 PF Wages & ₹18,000 ESIC Wages):\nStep 1 (PF on ₹20k wages, within ₹25k ceiling): Employee 12% = ₹2,400. Employer 12% = ₹2,400 split as EPS 8.33% (₹1,666) + EPF 3.67% (₹734). Separate Admin 0.5% = ₹100; EDLI 0.5% = ₹100. Employer Total = ₹2,600.\nStep 2 (ESIC on ₹18k): Employee 0.75% = ₹135 + Employer 3.25% = ₹585 = ₹720 total.\nStep 3 (Rounding Rule): PF rounds to nearest ₹1; ESIC rounds UP to next ₹1.",
+            psuExampleTitle = "PSU Payroll Audit & DPDP Vendor Readiness",
+            psuExampleBody = "During a PSU HR audit before 13 May 2027 DPDP enforcement, the HR Compliance Officer verifies: (1) BGV, payroll & HRMS vendors have signed Data Processing addenda, (2) PF ECR split for Sep 2026 correctly capped 1–16 Sep at ₹15,000 and 17–30 Sep at ₹25,000, and (3) Shops & Establishments certificates are renewed and displayed per state.",
+            formulasAndMnemonics = listOf(
+                "Monthly Dates Mnemonic: 7th (Pay + TDS) → 15th (PF + ESI) → Month-end (PT)",
+                "Form 138 Quarters: 31 Jul · 31 Oct · 31 Jan · 31 May | Form 130: 15 June | Bonus: 30 Nov"
+            ),
+            examTraps = listOf(
+                "TRAP: Under DPDP Act 2023, the employer is the DATA FIDUCIARY (not Processor), employees are DATA PRINCIPALS, and security failures risk penalties up to ₹250 crore!",
+                "TRAP: PF rounds to NEAREST rupee, whereas ESIC rounds UP to the NEXT rupee!"
+            ),
+            flashcards = listOf(
+                StudyFlashcard("EPF/EPS/EDLI ceiling from 17 Sep 2026 & new max EDLI premium?", "₹25,000 wage ceiling (S.O. 5109(E)); EDLI 0.5% max = ₹125/month (up from ₹75).", "NOV 2026"),
+                StudyFlashcard("DPDP Act 2023 roles, core duty date & maximum penalty?", "Employer = Data Fiduciary, Employee = Data Principal; Core duties 13 May 2027; Max ₹250 Cr.", "STATUTE"),
+                StudyFlashcard("Quarterly Form 138 & Annual Form 130 due dates?", "Form 138: 31 Jul, 31 Oct, 31 Jan, 31 May | Form 130: 15 June.", "DATES")
+            ),
+            quickChecks = listOf(
+                QuickCheckItem(
+                    question = "With the ₹25,000 PF wage ceiling effective 17 Sep 2026, what is the maximum monthly employer EDLI contribution (0.5%)?",
+                    options = listOf("₹75", "₹105", "₹125", "₹250"),
+                    correctIndex = 2,
+                    explanation = "0.5% of the ₹25,000 ceiling equals ₹125 per month (up from ₹75 at the old ₹15,000 ceiling)."
+                ),
+                QuickCheckItem(
+                    question = "Under the Digital Personal Data Protection (DPDP) Act 2023, an employer collecting staff payroll & BGV data is legally classified as:",
+                    options = listOf("Data Principal", "Data Fiduciary", "Consent Manager Only", "Appellate Authority"),
+                    correctIndex = 1,
+                    explanation = "Under DPDP Act 2023, the employer determining the purpose/means of processing is the Data Fiduciary; employees are Data Principals."
+                )
+            ),
+            bundledImageKey = VisualMediaCatalog.KEY_LABOUR
+        ),
+
+        "hr_contract_staffing_apprenticeship" to VisualLesson(
+            topicId = "hr_contract_staffing_apprenticeship",
+            topicTitle = "[COMMON · ALL PSU HR] Contract Labour (OSHWC), Staffing Billing & Apprenticeship (NAPS/NATS)",
+            domain = "Labour Codes & Legislation",
+            difficultyTier = 2,
+            plainEnglishIntro = "Start Simple: PSUs and enterprises use two distinct non-regular models — Off-Roll Staffing Partners (contract workers supervised daily at the plant) and Apprentices (trainees under the Apprentices Act 1961 who earn stipends subsidized via NAPS/NATS DBT).",
+            everydayAnalogy = "Everyday Analogy: Hiring via a Staffing Partner is like leasing a chauffeured fleet—you direct the daily route, the vendor pays salary/PF/ESI and invoices CTC + fee + GST, yet the law holds YOU answerable if the vendor defaults. An Apprentice is an on-site student trainee—no PF/ESI, paid a stipend.",
+            summary = "Master the triangular Principal Employer–Contractor–Worker liability chain, 4 Staffing Billing Models (Cost-plus, Fixed fee, Per-day, Lump sum), Apprentices Act 1961 thresholds (2.5%–15% quota, 6m–3y), and NAPS vs. NATS government DBT rules.",
+            detailedConceptText = "1. Triangular Staffing Model (Principal Employer ↔ Staffing Partner ↔ Worker):\n• Principal Employer (Client): Must hire ONLY a licensed contractor (mandatory at ≥50 contract workers under OSHWC Code), provide drinking water, toilets & canteen, and pay wages if the contractor defaults (recoverable from contractor).\n• Contractor (Staffing Partner): Holds OSHWC licence, pays state minimum wages on time, remits PF & ESI, maintains muster/wage registers, issues payslips.\n• OSHWC Restriction: Contract labour is prohibited in CORE activities unless incidental, sudden volume spike, or normal industry practice.\n2. Four Staffing Invoice & Billing Models:\n• Cost-Plus (CTC + Fee %): CTC + service fee (e.g. 4%) + 18% GST − employee recoveries (e.g., canteen).\n• Fixed Fee Per Head: Stipend/wages + insurance + fixed fee (e.g. ₹600) + 18% GST (standard for apprentices).\n• Per-Day / Per-Hour Rate: Agreed rate × shifts/hours (security, casual, housekeeping).\n• Lump Sum / Project: Fixed milestone fee.\n3. Apprentices Act 1961 & NAPS vs NATS:\n• Legal Status: Apprentice is a TRAINEE, NOT an employee (signs registered contract, 6 months–3 years, 2.5%–15% workforce band).\n• Stipend vs Salary: Receives Stipend (NO PF, NO ESI, NO Gratuity; covered by accident policy & Act leave).\n• NAPS (PM-NAPS, Min. of Skill Dev): Trade apprentices; Govt pays 25% of stipend CAPPED at ₹1,500/month via DBT directly to apprentice (employer ≥75%; DBT NEVER billed to client!).\n• NATS (Min. of Education): Graduate/Diploma apprentices; Govt shares ~50% up to category cap.",
+            diagramTitle = "Triangular Staffing Responsibility & Invoice Flow",
+            diagramType = "FLOW",
+            diagramNodes = listOf(
+                "1. Client (Principal Employer) ↔ Staffing Partner: Contract + Monthly Invoice (CTC + Fee + 18% GST − Recoveries)",
+                "2. Client → Off-Roll Worker: Day-to-day work supervision, safety & site welfare facilities",
+                "3. Staffing Partner → Worker: Legal employment, minimum wages, payslips, PF & ESIC compliance",
+                "4. Principal Employer Failsafe: If contractor defaults on wages/PF, Client is legally liable first!",
+                "5. Apprenticeship Track: Trainee contract (6m–3y) → Stipend (no PF/ESI) + NAPS DBT (max ₹1,500 straight to trainee)"
+            ),
+            tableHeaders = listOf("Parameter", "Off-Roll Contract Worker", "Apprentice (Apprentices Act 1961)"),
+            tableRows = listOf(
+                "Legal Status|Employed by Staffing Partner (OSHWC ≥50)|Trainee under registered contract (NOT employee)",
+                "Remuneration|Salary / Wages (State Min Wage applies)|Stipend (Minimum Rules schedule)",
+                "PF, ESI & Gratuity|Mandatory if within wage ceiling|NOT applicable (Accident cover + Act leave only)",
+                "Workforce / Duration|Prohibited in Core Activities|2.5%–15% of total workforce; 6 months–3 years",
+                "Govt Subsidy / DBT|None|NAPS: 25% capped ₹1,500 DBT | NATS: ~50% cap"
+            ),
+            workedStepByStepExample = "Worked Billing Checks (From Payroll Sheets):\nA. Off-Roll Invoice: Std Gross ₹17,396 → Earned Gross ₹22,615 (incl. ₹5,219 arrears) → Net Pay ₹19,062 → CTC ₹26,000. Client Invoice = CTC ₹26,000 + 4% Fee (₹1,040) = ₹27,040 + 18% GST (₹4,867.20) − Canteen Recovery (₹896) = ₹31,011.20.\nB. Apprentice Billable Sheet: Base Stipend ₹14,500 × 28 ÷ 30 = ₹13,534 + Overtime ₹1,433.50 = ₹14,967.50. Under NAPS, 25% of ₹14,500 = ₹3,625, CAPPED at ₹1,500 DBT paid directly by Govt → Employer stipend cost = ₹13,467.50 + Insurance ₹150 + Fixed Fee ₹600 + 18% GST = ₹16,776.70.",
+            psuExampleTitle = "PSU Depot Contract Audit & Apprentice Compliance",
+            psuExampleBody = "At a CONCOR or CWC logistics hub engaging 65 contract loaders and 18 ITI apprentices, HR audits contractor PF/ESIC challans monthly (preventing principal-employer liability under OSHWC ≥50 rules) and excludes the ₹1,500 NAPS DBT government share from vendor reimbursement invoices.",
+            formulasAndMnemonics = listOf(
+                "Off-Roll Invoice = (CTC + Fee) × 1.18 − Canteen Recovery | NAPS DBT = min(25% Stipend, ₹1,500/mo)",
+                "Apprenticeship Band = 2.5% to 15% of workforce | Tenure = 6 months to 3 years | No PF/ESI/Gratuity"
+            ),
+            examTraps = listOf(
+                "TRAP: Under PM-NAPS, Govt DBT is 25% of stipend CAPPED at ₹1,500/month — never calculate uncapped 25% on ₹14,500 (which would wrongly give ₹3,625) and never bill DBT to a client!",
+                "TRAP: Apprentices are NOT 'employees' under PF, ESIC, or Gratuity Acts!"
+            ),
+            flashcards = listOf(
+                StudyFlashcard("NAPS (PM-NAPS) vs. NATS Ministry & Government Share?", "NAPS (MSDE): Trade apprentices, 25% capped ₹1,500 DBT. NATS (Min. of Education): Grad/Diploma, ~50% cap.", "STAFFING"),
+                StudyFlashcard("Workforce quota & statutory PF/ESI rules for Apprentices?", "2.5%–15% of total workforce (6m–3y); stipend paid, NO PF, ESI, or Gratuity.", "STATUTE"),
+                StudyFlashcard("Who bears primary statutory liability if a staffing contractor defaults on wages?", "The Client (Principal Employer) must pay wages first and recover from the contractor.", "TRAP")
+            ),
+            quickChecks = listOf(
+                QuickCheckItem(
+                    question = "Under the PM-NAPS apprenticeship scheme, if a trade apprentice's monthly stipend is ₹14,500, what is the maximum Government DBT share?",
+                    options = listOf("₹1,500 (capped)", "₹3,625 (full 25%)", "₹7,250 (50%)", "₹0 (only NATS pays DBT)"),
+                    correctIndex = 0,
+                    explanation = "Under PM-NAPS, the Government pays 25% of the stipend CAPPED at ₹1,500/month directly to the apprentice via DBT."
+                ),
+                QuickCheckItem(
+                    question = "Which statutory benefits are normally NOT applicable to an apprentice engaged under the Apprentices Act 1961?",
+                    options = listOf("Stipend and weekly holidays", "EPF, ESIC, and Gratuity", "Safety & accident cover", "Registered apprenticeship contract"),
+                    correctIndex = 1,
+                    explanation = "An apprentice is legally a trainee rather than an employee, so EPF, ESIC, and Gratuity do not apply."
+                )
+            ),
+            bundledImageKey = VisualMediaCatalog.KEY_LABOUR
         )
     )
 
@@ -982,6 +1159,7 @@ object PreloadedStudyPacks {
             StudyFlashcard("What replaced Labour Courts under IR Code 2020?", "Two-member Industrial Tribunals (1 Judicial Member + 1 Administrative Member).", "EXAM CUE")
         ),
         "labour_social_security_2020" to listOf(
+            StudyFlashcard("EPF/EPS/EDLI wage ceiling effective 17 Sep 2026 & new max EDLI charge?", "₹25,000 wage ceiling (up from ₹15,000); EDLI 0.5% max = ₹125/mo (up from ₹75). ESIC stays ₹21,000.", "NOV 2026"),
             StudyFlashcard("Exact Payment of Gratuity formula for non-seasonal staff?", "(15 ÷ 26) × Last Drawn (Basic + DA) × Completed Years (>6 months rounds up).", "FORMULA"),
             StudyFlashcard("Fixed-Term Employee (FTE) Gratuity qualifying period?", "1 year of continuous service (vs. 5 years for regular employees; 3 years for journalists).", "STATUTE"),
             StudyFlashcard("Maternity Benefit leave duration & qualifying working days?", "80 days worked in past 12 months; 26 weeks (1st & 2nd child) / 12 weeks (3rd+ or adopting); Crèche at ≥50 staff.", "THRESHOLD"),

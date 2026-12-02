@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -26,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Flip
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -42,6 +45,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,11 +58,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +74,9 @@ import com.example.data.AdaptiveDifficultyProfile
 import com.example.data.CoreHrFlashcardItem
 import com.example.data.CurriculumCatalog
 import com.example.data.DifficultyTier
+import com.example.data.HandbookChapter
+import com.example.data.HandbookPart
+import com.example.data.HrPayrollHandbookCatalog
 import com.example.data.SyllabusTopic
 import com.example.data.TopicStatus
 import com.example.data.VisualLesson
@@ -100,12 +109,33 @@ fun LearnScreen(
     onAutoHeal: () -> Unit = {}
 ) {
     val adaptive = LocalAdaptiveSpacing.current
+    val context = LocalContext.current
+    val handbookPrefs = remember(context) {
+        context.getSharedPreferences("psu_pulse_handbook_prefs", Context.MODE_PRIVATE)
+    }
+    var readHandbookIds by remember {
+        mutableStateOf(
+            handbookPrefs.getStringSet("read_section_ids", emptySet())?.toSet() ?: emptySet()
+        )
+    }
+    fun setHandbookSectionRead(chapterId: String, read: Boolean) {
+        val updated = if (read) readHandbookIds + chapterId else readHandbookIds - chapterId
+        readHandbookIds = updated
+        handbookPrefs.edit().putStringSet("read_section_ids", updated).apply()
+    }
+
+    var libraryMode by rememberSaveable { mutableStateOf("SYLLABUS") } // SYLLABUS vs HANDBOOK
+    var selectedHandbookPart by rememberSaveable { mutableStateOf("ALL") } // ALL or HandbookPart.code
+    var activeHandbookChapterId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showHandbookUpdates by rememberSaveable { mutableStateOf(false) }
+
     var selectedScopeFilter by remember { mutableStateOf("ALL") } // ALL, COMMON, UNCOMMON
     var selectedExamFilter by remember { mutableStateOf("ALL") } // ALL, LOCKED, BHEL, CWC, CONCOR, NTPC_CIL_AAI, NEEDS_REVISION, COVERED
     var activeTopicId by remember { mutableStateOf<String?>(null) }
     var activeFlashcardDeckMode by remember { mutableStateOf<FlashcardDeckMode?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
     val expandedDomains = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedHandbookParts = remember { mutableStateMapOf<String, Boolean>() }
 
     val difficultCardIds = remember(difficultFlashcards) {
         difficultFlashcards.map { it.cardId }.toSet()
@@ -119,6 +149,49 @@ fun LearnScreen(
             onBack = { activeFlashcardDeckMode = null },
             onToggleDifficult = onToggleDifficultFlashcard,
             onMasterCard = onMasterFlashcard
+        )
+        return
+    }
+
+    val activeHandbookNav = remember(activeHandbookChapterId) {
+        activeHandbookChapterId?.let { HrPayrollHandbookCatalog.adjacentNavFor(it) }
+    }
+
+    if (activeHandbookNav != null) {
+        val chapter = activeHandbookNav.chapter
+        val isRead = chapter.id in readHandbookIds
+        val chapterTopic = remember(chapter.id, isRead) {
+            chapter.toSyllabusTopic(isRead = isRead)
+        }
+        val media = remember(chapter.id) {
+            VisualMediaCatalog.resolveMedia(
+                topicId = chapter.id,
+                domain = chapter.syllabusDomain,
+                explicitKey = chapter.lesson.bundledImageKey
+            )
+        }
+        val chapterLesson = remember(chapter.id, media.publicImageUrl, media.bundledImageKey) {
+            chapter.lesson.copy(
+                publicImageUrl = chapter.lesson.publicImageUrl.ifBlank { media.publicImageUrl },
+                bundledImageKey = chapter.lesson.bundledImageKey.ifBlank { media.bundledImageKey },
+                imageCaption = chapter.lesson.imageCaption.ifBlank { media.caption }
+            )
+        }
+        VisualLessonReader(
+            topic = chapterTopic,
+            lesson = chapterLesson,
+            lessonAiState = AiTaskState.Idle,
+            difficultCardIds = difficultCardIds,
+            onBack = { activeHandbookChapterId = null },
+            onGenerateWithGemini = {},
+            onUpdateStatus = { newStatus ->
+                setHandbookSectionRead(chapter.id, newStatus == TopicStatus.COVERED)
+            },
+            onQuickCheckCorrect = onQuickCheckCorrect,
+            onToggleDifficultFlashcard = onToggleDifficultFlashcard,
+            onQuizThisTopic = {},
+            handbookNav = activeHandbookNav,
+            onOpenHandbookChapter = { nextId -> activeHandbookChapterId = nextId }
         )
         return
     }
@@ -230,6 +303,272 @@ fun LearnScreen(
                 }
             }
         }
+
+        // Clean 2-Way Switcher: Exam Syllabus Library vs. Nov 2026 HR & Law Handbook (16 Topic Pages)
+        item(key = "learn_library_mode_switcher") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val syllabusActive = libraryMode == "SYLLABUS"
+                if (syllabusActive) {
+                    Button(
+                        onClick = { libraryMode = "SYLLABUS" },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .testTag("learn_mode_syllabus_btn")
+                    ) {
+                        Text(
+                            text = "Exam Syllabus (${topics.size})",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { libraryMode = "HANDBOOK" },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .testTag("learn_mode_handbook_btn")
+                    ) {
+                        Text(
+                            text = "2026 Handbook (16)",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = { libraryMode = "SYLLABUS" },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .testTag("learn_mode_syllabus_btn")
+                    ) {
+                        Text(
+                            text = "Exam Syllabus (${topics.size})",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Button(
+                        onClick = { libraryMode = "HANDBOOK" },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .testTag("learn_mode_handbook_btn")
+                    ) {
+                        Text(
+                            text = "2026 Handbook (16)",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        if (libraryMode == "HANDBOOK") {
+            val handbookChapters = HrPayrollHandbookCatalog.chapters
+            val readCount = readHandbookIds.count { id -> handbookChapters.any { it.id == id } }
+            val handbookProgress = if (handbookChapters.isEmpty()) 0f else readCount.toFloat() / handbookChapters.size
+            val visibleParts = if (selectedHandbookPart == "ALL") {
+                HandbookPart.entries
+            } else {
+                HandbookPart.entries.filter { it.code == selectedHandbookPart }
+            }
+
+            item(key = "handbook_overview_card") {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.testTag("handbook_overview_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(adaptive.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = HrPayrollHandbookCatalog.EDITION_TITLE,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "${HrPayrollHandbookCatalog.EDITION_DATE} • 16 Separate Topic Pages",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            NonWrappingPill(
+                                text = "$readCount/16 Read",
+                                containerColor = EmeraldSuccess.copy(alpha = 0.14f),
+                                contentColor = EmeraldSuccess
+                            )
+                        }
+
+                        LinearProgressIndicator(
+                            progress = { handbookProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                            color = EmeraldSuccess,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showHandbookUpdates = !showHandbookUpdates }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "What's New (Nov 2026 Laws & Tax Act 2025)",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = if (showHandbookUpdates) "Hide" else "View",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                                if (showHandbookUpdates) {
+                                    HrPayrollHandbookCatalog.whatsNewBullets.forEach { bullet ->
+                                        Text(
+                                            text = "• $bullet",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.horizontalScroll(rememberScrollState())
+                        ) {
+                            FilterChip(
+                                selected = selectedHandbookPart == "ALL",
+                                onClick = { selectedHandbookPart = "ALL" },
+                                label = { Text("All (16)", maxLines = 1, softWrap = false) }
+                            )
+                            HandbookPart.entries.forEach { part ->
+                                val count = HrPayrollHandbookCatalog.chaptersForPart(part).size
+                                FilterChip(
+                                    selected = selectedHandbookPart == part.code,
+                                    onClick = { selectedHandbookPart = part.code },
+                                    label = { Text("${part.shortTitle} ($count)", maxLines = 1, softWrap = false) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "handbook_parts_controls") {
+                val allExpanded = visibleParts.isNotEmpty() &&
+                    visibleParts.all { expandedHandbookParts[it.code] == true }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Handbook Chapters (${visibleParts.size} parts • ${visibleParts.sumOf { HrPayrollHandbookCatalog.chaptersForPart(it).size }} pages)",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(
+                        onClick = {
+                            val target = !allExpanded
+                            visibleParts.forEach { expandedHandbookParts[it.code] = target }
+                        }
+                    ) {
+                        Text(
+                            text = if (allExpanded) "Collapse All" else "Expand All",
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+
+            visibleParts.forEachIndexed { idx, part ->
+                val partChapters = HrPayrollHandbookCatalog.chaptersForPart(part)
+                item(key = "handbook_part_${part.code}") {
+                    val partRead = partChapters.count { it.id in readHandbookIds }
+                    val isExpanded = expandedHandbookParts[part.code]
+                        ?: (idx == 0 || selectedHandbookPart != "ALL")
+
+                    ExpandableVisualCard(
+                        title = part.title,
+                        subtitle = part.subtitle,
+                        badgeText = "$partRead/${partChapters.size} Read",
+                        badgeColor = if (partRead == partChapters.size && partChapters.isNotEmpty()) {
+                            EmeraldSuccess
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        expanded = isExpanded,
+                        onToggle = { expandedHandbookParts[part.code] = !isExpanded },
+                        testTag = "handbook_part_accordion_${part.code}"
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            partChapters.forEach { chapter ->
+                                HandbookTopicCard(
+                                    chapter = chapter,
+                                    isRead = chapter.id in readHandbookIds,
+                                    onOpen = { activeHandbookChapterId = chapter.id },
+                                    onToggleRead = {
+                                        setHandbookSectionRead(chapter.id, chapter.id !in readHandbookIds)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
 
         // Core HR Topics Interactive Flashcard Deck & Difficult Review Deck Launcher Card
         item {
@@ -455,6 +794,7 @@ fun LearnScreen(
                 }
             }
         }
+        } // end else (SYLLABUS mode)
 
         item { Spacer(Modifier.height(16.dp)) }
     }
@@ -919,4 +1259,135 @@ private fun AddCustomTopicDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HandbookTopicCard(
+    chapter: HandbookChapter,
+    isRead: Boolean,
+    onOpen: () -> Unit,
+    onToggleRead: () -> Unit
+) {
+    val adaptive = LocalAdaptiveSpacing.current
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isRead) EmeraldSuccess.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("handbook_card_${chapter.id}")
+            .clickable(onClick = onOpen)
+    ) {
+        Column(
+            modifier = Modifier.padding(adaptive.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    NonWrappingPill(
+                        text = "SEC %02d".format(chapter.sectionNumber),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "${chapter.pageRange} • ~${chapter.estimatedMinutes} min",
+                        style = MonoLabelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(
+                    onClick = onToggleRead,
+                    modifier = Modifier.testTag("handbook_toggle_read_${chapter.id}")
+                ) {
+                    Icon(
+                        imageVector = if (isRead) Icons.Filled.CheckCircle else Icons.Outlined.BookmarkBorder,
+                        contentDescription = if (isRead) "Section read" else "Mark section read",
+                        tint = if (isRead) EmeraldSuccess else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Text(
+                text = chapter.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = chapter.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            if (chapter.whatIsNewTags.isNotEmpty() || isRead) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (isRead) {
+                        NonWrappingPill(
+                            text = "READ ✓",
+                            containerColor = EmeraldSuccess.copy(alpha = 0.14f),
+                            contentColor = EmeraldSuccess
+                        )
+                    }
+                    chapter.whatIsNewTags.forEach { tag ->
+                        NonWrappingPill(
+                            text = tag,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${chapter.lesson.flashcards.size} cards · ${chapter.lesson.quickChecks.size} MCQs · Tables & Diagrams",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Open Page",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
 }
