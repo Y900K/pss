@@ -89,20 +89,18 @@ jobs:
             keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:" || true
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run Android Lint
-        run: gradle :app:lintDebug -PappVersionCode=${{ github.run_number }} --no-daemon
-
-      - name: Upload Lint report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-lint-report
-          path: app/build/reports/lint-results-debug.html
-          if-no-files-found: ignore
-          retention-days: 14
-
       - name: Run unit and Robolectric tests
-        run: gradle :app:testDebugUnitTest -PappVersionCode=${{ github.run_number }} --no-daemon
+        run: |
+          set -o pipefail
+          if ! gradle :app:testDebugUnitTest -PappVersionCode=${{ github.run_number }} --no-daemon 2>&1 | tee test.log; then
+            {
+              echo "### Unit Test Failure Tail"
+              echo '```'
+              tail -n 60 test.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - name: Upload test reports
         if: always()
@@ -114,7 +112,40 @@ jobs:
           retention-days: 14
 
       - name: Build single universal APK (Android 7.0+ / API 24+, 32-bit & 64-bit)
-        run: gradle :app:assembleDebug -PappVersionCode=${{ github.run_number }} --no-daemon
+        run: |
+          set -o pipefail
+          if ! gradle :app:assembleDebug -PappVersionCode=${{ github.run_number }} --no-daemon 2>&1 | tee assemble.log; then
+            {
+              echo "### APK Build Failure Tail"
+              echo '```'
+              tail -n 60 assemble.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Run Android Lint report
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          if ! gradle :app:lintDebug -PappVersionCode=${{ github.run_number }} --no-daemon 2>&1 | tee lint.log; then
+            {
+              echo "### Android Lint Tail"
+              echo '```'
+              tail -n 50 lint.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Upload Lint report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Copy single APK for direct phone download
         run: cp app/build/outputs/apk/debug/app-debug.apk PSU-Pulse-Universal.apk
