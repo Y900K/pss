@@ -727,19 +727,22 @@ private fun LockedExamCommandCard(
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "Target: ${profile.lockedExamTargetScore} • -${profile.lockedExamNegativeMarking} Neg",
                         style = MonoLabelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(end = 8.dp)
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .padding(end = 8.dp)
                     )
                     FilledTonalButton(
                         onClick = onLockNewExam,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.testTag("open_exam_lock_btn")
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .testTag("open_exam_lock_btn")
                     ) {
                         Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
